@@ -1,0 +1,88 @@
+<UserControl TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+             x:Class="SplureToolkit.Pages.MaintenancePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel Margin="36,20,36,20">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Text="Maintenance" Style="{StaticResource PageTitle}"/>
+            <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,0"
+                       Text="Updates, restore points, and putting Splure's settings back after a big Windows update."/>
+        </StackPanel>
+
+        <TextBox DockPanel.Dock="Bottom" x:Name="LogBox" Height="150" Margin="0,10,0,0" Style="{StaticResource LogBox}"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+
+                <TextBlock Text="Updates" Style="{StaticResource GroupHeader}"/>
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="VersionText" FontSize="14" />
+                            <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" FontSize="12" Margin="0,3,0,0"
+                                       Text="Check GitHub for a newer toolkit release."/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button x:Name="DownloadButton" Content="Open download page" Margin="0,0,8,0"
+                                    Visibility="Collapsed" Appearance="Primary" Click="Download_Click"/>
+                            <ui:Button x:Name="CheckButton" Content="Check for updates" Click="Check_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="System" Style="{StaticResource GroupHeader}"/>
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Reapply Splure defaults" FontSize="14" />
+                            <TextBlock Style="{StaticResource Dim}" FontSize="12" Margin="0,3,0,0"
+                                       Text="Feature updates can undo tweaks. This re-applies every default Splure tweak that's currently off."/>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" x:Name="ReapplyButton" Content="Reapply" VerticalAlignment="Center"
+                                Appearance="Primary" Click="Reapply_Click"/>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Create restore point" FontSize="14" />
+                            <TextBlock Style="{StaticResource Dim}" FontSize="12" Margin="0,3,0,0"
+                                       Text="A safety net before you change a lot at once."/>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" x:Name="RestoreButton" Content="Create" VerticalAlignment="Center"
+                                Click="Restore_Click"/>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Restart Explorer" FontSize="14" />
+                            <TextBlock Style="{StaticResource Dim}" FontSize="12" Margin="0,3,0,0"
+                                       Text="Refreshes the taskbar and desktop without signing out."/>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" x:Name="ExplorerButton" Content="Restart" VerticalAlignment="Center"
+                                Click="Explorer_Click"/>
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

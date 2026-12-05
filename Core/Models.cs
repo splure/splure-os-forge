@@ -56,6 +56,9 @@ public sealed class ToolkitConfig
     public string BrandName { get; set; } = "Splure";
     public string UpdateRepo { get; set; } = "";
     public string Website { get; set; } = "";
+    public string Github { get; set; } = "";
+    public string DiscordClientId { get; set; } = "";
+    public bool DiscordRpc { get; set; } = true;
 }
 
 public abstract class Observable : INotifyPropertyChanged

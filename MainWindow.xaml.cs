@@ -27,6 +27,7 @@ public partial class MainWindow : Ui.FluentWindow
         ThemeManager.Changed += ApplyTheme;
         Closed += (_, _) => { ThemeManager.Changed -= ApplyTheme; Snow.Running = false; };
         Loaded += (_, _) => RootNavigation.Navigate(typeof(HomePage));
+        RootNavigation.Navigated += (_, args) => DiscordRpc.SetPage(PresenceFor(args.Page));
 
         ApplyTheme();
     }
@@ -51,6 +52,17 @@ public partial class MainWindow : Ui.FluentWindow
 
     private void UpdateSnow() =>
         Snow.Running = ThemeManager.ChristmasOn && WindowState != WindowState.Minimized;
+
+    private static string PresenceFor(object? page) => page switch
+    {
+        HomePage => "On the home screen",
+        TweaksPage => "Applying performance tweaks",
+        DebloatPage => "Debloating Windows",
+        CustomizePage => "Customizing Windows",
+        AppsPage => "Installing apps",
+        MaintenancePage => "Running maintenance",
+        _ => "Optimizing Windows",
+    };
 
     private static ImageSource Img(string file)
     {

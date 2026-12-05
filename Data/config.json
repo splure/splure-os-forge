@@ -1,8 +1,10 @@
 {
   "brandName": "Splure",
-  "updateRepo": "",
+  "updateRepo": "splure/splure-toolkit",
   "website": "https://splure.cc",
-  "github": "",
+  "github": "https://github.com/splure/splure-toolkit",
   "donate": "",
-  "discord": ""
+  "discord": "",
+  "discordClientId": "1578858163950714950",
+  "discordRpc": true
 }

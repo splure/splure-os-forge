@@ -24,10 +24,17 @@ public partial class App : Application
         }
 
         ThemeManager.Init();
+        DiscordRpc.Init();
 
         base.OnStartup(e);
         MainWindow = new MainWindow();
         MainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        DiscordRpc.Shutdown();
+        base.OnExit(e);
     }
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

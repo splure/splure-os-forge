@@ -1,9 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
-using SplureToolkit.Core;
+using SplureOSForge.Core;
 
-namespace SplureToolkit;
+namespace SplureOSForge;
 
 public partial class App : Application
 {
@@ -17,8 +17,8 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Couldn't load the toolkit catalog from:\n{Catalog.DataDir}\n\n{ex.Message}",
-                "Splure Toolkit", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Couldn't load the Forge catalog from:\n{Catalog.DataDir}\n\n{ex.Message}",
+                "Splure OS Forge", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
@@ -39,7 +39,7 @@ public partial class App : Application
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(e.Exception.Message, "Splure Toolkit: unexpected error",
+        MessageBox.Show(e.Exception.Message, "Splure OS Forge: unexpected error",
             MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }

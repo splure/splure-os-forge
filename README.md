@@ -1,4 +1,6 @@
-# Splure Toolkit
+# Splure OS Forge
+
+_Formerly Splure Toolkit._
 
 Post-install companion app for Splure OS, (C# / WPF, .NET 8).
 
@@ -16,7 +18,7 @@ Every switch reads the **real** system state when the page opens, so it's always
 
 1. Install the .NET 8 SDK once: `winget install Microsoft.DotNet.SDK.8`
 2. Run `build.cmd`
-3. Output: `publish\SplureToolkit.exe` + `publish\Data\` (keep them together)
+3. Output: `publish\SplureOSForge.exe` + `publish\Data\` (keep them together)
 
 For quick testing: `dotnet run` (accept the UAC prompt).
 
@@ -63,7 +65,7 @@ Everything lives in `Data\tweaks.json` (and `apps.json`).
 
 ## Updates
 
-Set `"updateRepo": "owner/repo"` in `Data\config.json`, then publish GitHub releases tagged like `v1.1.0`. Bump `<Version>` in `SplureToolkit.csproj` to match.
+Set `"updateRepo": "owner/repo"` in `Data\config.json`, then publish GitHub releases tagged like `v1.1.0`. Bump `<Version>` in `SplureOSForge.csproj` to match.
 
 ## Shipping it in the playbook
 
@@ -75,7 +77,7 @@ Set `"updateRepo": "owner/repo"` in `Data\config.json`, then publish GitHub rele
    - !task: {path: 'splure\install-toolkit.yml'}
    ```
 
-Installs to `C:\Program Files\Splure Toolkit` with a Start menu shortcut.
+Installs to `C:\Program Files\Splure OS Forge` with a Start menu shortcut.
 
 ## Rebrand
 

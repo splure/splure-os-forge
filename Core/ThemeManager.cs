@@ -6,7 +6,7 @@ using Microsoft.Win32;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public static class ThemeManager
 {

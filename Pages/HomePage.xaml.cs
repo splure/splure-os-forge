@@ -4,9 +4,9 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using SplureToolkit.Core;
+using SplureOSForge.Core;
 
-namespace SplureToolkit.Pages;
+namespace SplureOSForge.Pages;
 
 public partial class HomePage : UserControl
 {

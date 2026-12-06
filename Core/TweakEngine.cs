@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public static class TweakEngine
 {

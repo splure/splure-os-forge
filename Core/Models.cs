@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public sealed class TweakDefinition
 {
@@ -51,7 +51,7 @@ public sealed class AppEntry
     public string? Note { get; set; }
 }
 
-public sealed class ToolkitConfig
+public sealed class ForgeConfig
 {
     public string BrandName { get; set; } = "Splure";
     public string UpdateRepo { get; set; } = "";

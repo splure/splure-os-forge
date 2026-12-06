@@ -1,6 +1,0 @@
----
-title: Install Splure Toolkit
-description: Installs the Splure Toolkit app to Program Files and adds a Start menu shortcut
-actions:
-  - !writeStatus: {status: 'Installing Splure Toolkit'}
-  - !run: {exe: 'powershell.exe', args: '-NoProfile -ExecutionPolicy Bypass -File "SplureToolkit\install-toolkit.ps1"', exeDir: true, wait: true}

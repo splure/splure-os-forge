@@ -6,14 +6,14 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyName>SplureToolkit</AssemblyName>
-    <RootNamespace>SplureToolkit</RootNamespace>
+    <AssemblyName>SplureOSForge</AssemblyName>
+    <RootNamespace>SplureOSForge</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\splure.ico</ApplicationIcon>
     <Version>1.0.1</Version>
-    <Product>Splure Toolkit</Product>
+    <Product>Splure OS Forge</Product>
     <Company>Splure</Company>
-    <Description>Post-install toolkit for Splure OS (WPF UI / Windows 11 look)</Description>
+    <Description>Post-install tuner for Splure OS (WPF UI / Windows 11 look)</Description>
   </PropertyGroup>
 
   <ItemGroup>

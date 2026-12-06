@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public static class RegistryHelper
 {

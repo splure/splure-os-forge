@@ -1,4 +1,4 @@
-namespace SplureToolkit.Pages;
+namespace SplureOSForge.Pages;
 
 public sealed class TweaksPage : TweakPage
 {

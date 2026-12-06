@@ -1,5 +1,5 @@
 <UserControl TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-             x:Class="SplureToolkit.Pages.TweakPage"
+             x:Class="SplureOSForge.Pages.TweakPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">

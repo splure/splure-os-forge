@@ -1,0 +1,6 @@
+---
+title: Install Splure OS Forge
+description: Installs the Splure OS Forge app to Program Files and adds a Start menu shortcut
+actions:
+  - !writeStatus: {status: 'Installing Splure OS Forge'}
+  - !run: {exe: 'powershell.exe', args: '-NoProfile -ExecutionPolicy Bypass -File "SplureToolkit\install-toolkit.ps1"', exeDir: true, wait: true}

@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public static class Catalog
 {
@@ -19,13 +19,13 @@ public static class Catalog
 
     public static List<TweakDefinition> Tweaks { get; private set; } = new();
     public static List<AppEntry> Apps { get; private set; } = new();
-    public static ToolkitConfig Config { get; private set; } = new();
+    public static ForgeConfig Config { get; private set; } = new();
 
     public static void Load()
     {
         Tweaks = Read<List<TweakDefinition>>("tweaks.json") ?? new();
         Apps = Read<List<AppEntry>>("apps.json") ?? new();
-        Config = Read<ToolkitConfig>("config.json") ?? new();
+        Config = Read<ForgeConfig>("config.json") ?? new();
 
         var dupes = Tweaks.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase)
                           .Where(g => g.Count() > 1).Select(g => g.Key).ToList();

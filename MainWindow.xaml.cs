@@ -2,11 +2,11 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using SplureToolkit.Core;
-using SplureToolkit.Pages;
+using SplureOSForge.Core;
+using SplureOSForge.Pages;
 using Ui = Wpf.Ui.Controls;
 
-namespace SplureToolkit;
+namespace SplureOSForge;
 
 public partial class MainWindow : Ui.FluentWindow
 {

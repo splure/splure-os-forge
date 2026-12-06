@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public readonly record struct RunResult(int ExitCode, string Output);
 

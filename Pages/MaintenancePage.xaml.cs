@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using SplureToolkit.Core;
+using SplureOSForge.Core;
 
-namespace SplureToolkit.Pages;
+namespace SplureOSForge.Pages;
 
 public partial class MaintenancePage : UserControl
 {
@@ -15,7 +15,7 @@ public partial class MaintenancePage : UserControl
     public MaintenancePage()
     {
         InitializeComponent();
-        VersionText.Text = $"{Catalog.Config.BrandName} Toolkit v{UpdateService.CurrentVersion.ToString(3)}";
+        VersionText.Text = $"{Catalog.Config.BrandName} OS Forge v{UpdateService.CurrentVersion.ToString(3)}";
         if (string.IsNullOrWhiteSpace(Catalog.Config.UpdateRepo))
         {
             UpdateText.Text = "Update checks are off (no \"updateRepo\" set in Data\\config.json).";
@@ -129,7 +129,7 @@ public partial class MaintenancePage : UserControl
             const string script =
                 "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord; " +
                 "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; " +
-                "Checkpoint-Computer -Description 'Splure Toolkit' -RestorePointType MODIFY_SETTINGS";
+                "Checkpoint-Computer -Description 'Splure OS Forge' -RestorePointType MODIFY_SETTINGS";
             var r = await Task.Run(() => ProcessRunner.PowerShellAsync(script));
             Log(r.ExitCode == 0 ? "Restore point created." : "Failed: " + r.Output);
         }

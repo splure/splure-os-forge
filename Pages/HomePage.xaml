@@ -1,5 +1,5 @@
 <UserControl TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-             x:Class="SplureToolkit.Pages.HomePage"
+             x:Class="SplureOSForge.Pages.HomePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -17,14 +17,14 @@
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <TextBlock Text="Welcome to Splure OS" FontSize="16" HorizontalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="Splure Toolkit" FontSize="34" HorizontalAlignment="Center" Margin="0,2,0,0"
+                <TextBlock Text="Splure OS Forge" FontSize="34" HorizontalAlignment="Center" Margin="0,2,0,0"
                            FontFamily="Segoe UI Variable Display, Segoe UI"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <TextBlock Text="Tune Splure OS for your needs" FontSize="14" HorizontalAlignment="Center" Margin="0,2,0,14"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <ui:Button Content="Explore Tweaks" Width="176" HorizontalContentAlignment="Center"
+                <ui:Button Content="Explore Tweaks" Width="176" HorizontalAlignment="Center" HorizontalContentAlignment="Center"
                            Margin="0,0,0,8" Click="Explore_Click" />
-                <ui:Button Content="Visit splure.cc" Width="176" HorizontalContentAlignment="Center"
+                <ui:Button Content="Visit splure.cc" Width="176" HorizontalAlignment="Center" HorizontalContentAlignment="Center"
                            Appearance="Primary" Click="Website_Click" />
             </StackPanel>
         </Border>

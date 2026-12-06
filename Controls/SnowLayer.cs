@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 
-namespace SplureToolkit.Controls;
+namespace SplureOSForge.Controls;
 
 public sealed class SnowLayer : FrameworkElement
 {

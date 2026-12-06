@@ -8,13 +8,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
-/// <summary>
-/// Minimal Discord Rich Presence over Discord's local IPC pipe (discord-ipc-N).
-/// No external dependencies. Silently does nothing if Discord isn't running,
-/// and reconnects automatically when it starts.
-/// </summary>
 public static class DiscordRpc
 {
     private const int OpHandshake = 0, OpFrame = 1, OpClose = 2;
@@ -34,7 +29,6 @@ public static class DiscordRpc
         _enabled = Catalog.Config.DiscordRpc && _clientId.Length > 0;
         if (!_enabled) return;
 
-        // Push presence now, and retry every 15s in case Discord opens later or restarts.
         _retry = new Timer(_ => _ = PushAsync(), null, TimeSpan.Zero, TimeSpan.FromSeconds(15));
     }
 
@@ -58,7 +52,7 @@ public static class DiscordRpc
                 Write(OpClose, "{}");
             }
         }
-        catch { /* ignore */ }
+        catch { }
         finally
         {
             _pipe?.Dispose();
@@ -68,7 +62,7 @@ public static class DiscordRpc
 
     private static async Task PushAsync()
     {
-        if (!await Lock.WaitAsync(0)) return; // another push is in flight; the timer will catch up
+        if (!await Lock.WaitAsync(0)) return;
         try
         {
             if (!_enabled) return;
@@ -78,7 +72,7 @@ public static class DiscordRpc
             {
                 ["details"] = _details,
                 ["timestamps"] = new { start = StartUnix },
-                ["assets"] = new { large_image = "splure", large_text = "Splure Toolkit v" + UpdateService.CurrentVersion.ToString(3) },
+                ["assets"] = new { large_image = "splure", large_text = "Splure OS Forge v" + UpdateService.CurrentVersion.ToString(3) },
             };
             if (!string.IsNullOrWhiteSpace(_state)) activity["state"] = _state;
 
@@ -115,7 +109,7 @@ public static class DiscordRpc
                 await p.ConnectAsync(300);
                 _pipe = p;
                 Write(OpHandshake, JsonSerializer.Serialize(new { v = 1, client_id = _clientId }));
-                Read(); // READY (or an error frame -> throws below if pipe closes)
+                Read();
                 _ = Task.Run(DrainLoop);
                 return true;
             }
@@ -128,12 +122,11 @@ public static class DiscordRpc
         return false;
     }
 
-    // Discord replies to every command; keep reading so the pipe never backs up.
     private static void DrainLoop()
     {
         var p = _pipe;
         try { while (p is { IsConnected: true } && p == _pipe) Read(p); }
-        catch { /* disconnected; next push reconnects */ }
+        catch { }
     }
 
     private static void SendActivity(object? activity)

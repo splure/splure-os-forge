@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace SplureToolkit.Core;
+namespace SplureOSForge.Core;
 
 public sealed record ReleaseInfo(Version Version, string Tag, string Url);
 
@@ -19,7 +19,7 @@ public static class UpdateService
         if (string.IsNullOrEmpty(repo)) return null;
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("SplureToolkit/" + CurrentVersion.ToString(3));
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SplureOSForge/" + CurrentVersion.ToString(3));
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
         var json = await http.GetStringAsync($"https://api.github.com/repos/{repo}/releases/latest");

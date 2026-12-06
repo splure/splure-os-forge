@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using SplureToolkit.Core;
+using SplureOSForge.Core;
 
-namespace SplureToolkit.Pages;
+namespace SplureOSForge.Pages;
 
 public partial class TweakPage : UserControl
 {
@@ -60,13 +60,13 @@ public partial class TweakPage : UserControl
         if (want && item.HasWarning)
         {
             var ok = MessageBox.Show(Window.GetWindow(this)!, $"{item.Warning}\n\nApply \"{item.Name}\"?",
-                "Splure Toolkit", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Splure OS Forge", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (ok != MessageBoxResult.Yes) { item.IsOn = !want; return; }
         }
         if (want && item.OneWay)
         {
             var ok = MessageBox.Show(Window.GetWindow(this)!, $"\"{item.Name}\" can't be switched back off from the toolkit. Continue?",
-                "Splure Toolkit", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                "Splure OS Forge", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (ok != MessageBoxResult.Yes) { item.IsOn = !want; return; }
         }
 

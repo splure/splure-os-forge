@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using SplureToolkit.Core;
+using SplureOSForge.Core;
 
-namespace SplureToolkit.Pages;
+namespace SplureOSForge.Pages;
 
 public partial class AppsPage : UserControl
 {
@@ -82,7 +82,7 @@ public partial class AppsPage : UserControl
 
         var ok = MessageBox.Show(Window.GetWindow(this)!,
             "Uninstall:\n\n" + string.Join("\n", picked.Select(p => "- " + p.Name)),
-            "Splure Toolkit", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "Splure OS Forge", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ok == MessageBoxResult.Yes) await RunAsync(install: false);
     }
 

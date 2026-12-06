@@ -1,4 +1,4 @@
-# Splure Toolkit
+# Splure OS Forge
 
 Post-install companion app for Splure OS, (C# / WPF, .NET 8).
 

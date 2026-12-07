@@ -120,6 +120,64 @@ pub fn run_steps(steps: &[Step], log: &mut dyn FnMut(String)) -> Result<(), Stri
     Ok(())
 }
 
+pub struct Snapshot {
+    pub idx: usize,
+    pub want: bool,
+    regs: Vec<(String, String, Option<registry::Raw>)>,
+    exact: bool,
+}
+
+pub fn snapshot(idx: usize, t: &Tweak, want: bool) -> Snapshot {
+    let mut regs = vec![];
+    let mut exact = true;
+    for s in if want { &t.apply } else { &t.revert } {
+        let (path, name) = match s.kind.to_ascii_lowercase().as_str() {
+            "registry" | "registrydelete" => (
+                s.path.clone().unwrap_or_default(),
+                s.name.clone().unwrap_or_default(),
+            ),
+            "service" => (
+                service_key(s.name.as_deref().unwrap_or("")),
+                "Start".to_string(),
+            ),
+            _ => {
+                exact = false;
+                continue;
+            }
+        };
+        let raw = registry::get_raw(&path, &name);
+        regs.push((path, name, raw));
+    }
+    Snapshot {
+        idx,
+        want,
+        regs,
+        exact,
+    }
+}
+
+pub fn restore(t: &Tweak, snap: &Snapshot) -> Result<(), String> {
+    if !snap.exact {
+        return set(t, !snap.want, false, &mut |_| {});
+    }
+    for (path, name, raw) in snap.regs.iter().rev() {
+        match raw {
+            Some(r) => registry::set_raw(path, name, r)?,
+            None => registry::delete_value(path, name)?,
+        }
+    }
+    Ok(())
+}
+
+pub fn needs_network(t: &Tweak, on: bool) -> bool {
+    (if on { &t.apply } else { &t.revert }).iter().any(|s| {
+        s.command.as_deref().is_some_and(|c| {
+            let c = c.to_ascii_lowercase();
+            c.contains("winget install") || c.contains("winget upgrade")
+        })
+    })
+}
+
 pub fn set(t: &Tweak, on: bool, explorer: bool, log: &mut dyn FnMut(String)) -> Result<(), String> {
     if !on && !t.can_revert {
         return Err(format!("'{}' can't be reverted from here.", t.name));

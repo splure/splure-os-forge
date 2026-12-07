@@ -20,7 +20,7 @@ const LINKS: [(&str, &str, &str); 3] = [
     (theme::IC_CHAT, "Discord", "Join our server"),
 ];
 
-const ACTIONS: [(&str, &str, &str, bool); 4] = [
+const ACTIONS: [(&str, &str, &str, bool); 5] = [
     ("", "", "Check for updates", false),
     (
         "Reapply Splure defaults",
@@ -39,6 +39,12 @@ const ACTIONS: [(&str, &str, &str, bool); 4] = [
         "Refreshes the taskbar and desktop without signing out.",
         "Restart",
         false,
+    ),
+    (
+        "Setup file",
+        "Save your tweaks and app picks to a file, or load one to set up another PC the same way.",
+        "Export",
+        true,
     ),
 ];
 
@@ -157,12 +163,30 @@ fn app_card_h(p: &Painter) -> f32 {
     10.0 + 32.0 + text_h(p, " ", 11.0, false, 100.0) + 10.0
 }
 
-fn matches_filter(filter: &str, fields: &[&str]) -> bool {
+pub(super) fn matches_filter(filter: &str, fields: &[&str]) -> bool {
     let hay = fields.join(" ").to_lowercase();
     filter
         .to_lowercase()
         .split_whitespace()
         .all(|term| hay.contains(term))
+}
+
+fn clip_line(p: &Painter, s: &str, size: f32, max_w: f32) -> String {
+    if measure(p, s, size, false, f32::INFINITY).x <= max_w {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let (mut lo, mut hi) = (0, chars.len());
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2;
+        let t: String = chars[..mid].iter().collect::<String>() + "...";
+        if measure(p, &t, size, false, f32::INFINITY).x <= max_w {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    chars[..lo].iter().collect::<String>() + "..."
 }
 
 fn plural(n: usize, word: &str) -> String {
@@ -229,8 +253,22 @@ impl ForgeApp {
 
     fn action_buttons(&self, p: &Painter, i: usize) -> Vec<(String, bool, bool, egui::Vec2)> {
         let mut v = vec![];
+        if i == 0 && self.maint.update_asset.is_some() {
+            v.push(("Release notes".to_string(), false, true));
+            v.push(("Update now".to_string(), true, !self.maint.busy[0]));
+            return v
+                .into_iter()
+                .map(|(l, pr, en)| {
+                    let s = button_size(p, &l, 14.0, SMALL_PAD);
+                    (l, pr, en, s)
+                })
+                .collect();
+        }
         if i == 0 && self.maint.update_url.is_some() {
             v.push(("Open download page".to_string(), true, true));
+        }
+        if i == 4 {
+            v.push(("Import".to_string(), false, !self.maint.busy[4]));
         }
         let enabled =
             !self.maint.busy[i] && (i != 0 || !self.catalog.config.update_repo.trim().is_empty());
@@ -389,6 +427,9 @@ impl ForgeApp {
                     if i == 1 {
                         group(&mut v, &mut groups, &mut y, "System");
                     }
+                    if i == 4 {
+                        group(&mut v, &mut groups, &mut y, "Setup");
+                    }
                     let (title, desc) = self.action_text(i);
                     let bw: f32 = self
                         .action_buttons(p, i)
@@ -409,6 +450,40 @@ impl ForgeApp {
                         item: Item::Action(i),
                     });
                     y += h + 8.0;
+                }
+                group(&mut v, &mut groups, &mut y, "Startup apps");
+                let shown: Vec<usize> = self
+                    .startup
+                    .iter()
+                    .flatten()
+                    .enumerate()
+                    .filter(|(_, s)| matches_filter(&self.filter, &[&s.name, &s.command]))
+                    .map(|(k, _)| k)
+                    .collect();
+                let note = match &self.startup {
+                    None => Some("Checking what starts with Windows..."),
+                    Some(_) if shown.is_empty() && self.filter.trim().is_empty() => {
+                        Some("Nothing starts with Windows.")
+                    }
+                    _ => None,
+                };
+                if let Some(text) = note {
+                    let h = text_h(p, text, 14.0, false, lw);
+                    v.push(Placed {
+                        rect: Rect::from_min_size(pos2(0.0, y), vec2(lw, h)),
+                        lag: 0.0,
+                        item: Item::Note(groups.len()),
+                    });
+                    groups.push(text.to_string());
+                    y += h + 8.0;
+                }
+                for k in shown {
+                    v.push(Placed {
+                        rect: Rect::from_min_size(pos2(0.0, y), vec2(cw, 64.0)),
+                        lag: 0.0,
+                        item: Item::Startup(k),
+                    });
+                    y += 64.0 + 8.0;
                 }
             }
         }
@@ -1012,6 +1087,7 @@ impl ForgeApp {
         let vh = list.height();
         self.keyboard(ctx, &items, (total - vh).max(0.0), vh);
         let hovered = self.dialog.is_none()
+            && self.tamper.is_none()
             && ctx
                 .input(|i| i.pointer.hover_pos())
                 .is_some_and(|p| area.contains(p));
@@ -1095,7 +1171,7 @@ impl ForgeApp {
                 }
                 Item::Banner => self.paint_restart_banner(ui, ctx, th, &cv, list, rs, id),
                 Item::Presets => self.paint_presets(ui, ctx, th, &cv, list, rs, id),
-                Item::Activity => self.paint_activity(th, &cv, rs),
+                Item::Activity => self.paint_activity(ui, ctx, th, &cv, list, rs, id),
                 Item::Link(k) => {
                     let (glyph, title, sub) = LINKS[k];
                     let h = hit(ui, ctx, &cv, list, rs, id, true);
@@ -1140,6 +1216,7 @@ impl ForgeApp {
                 Item::Tweak(i) => self.paint_tweak(ui, ctx, th, &cv, list, rs, id, i),
                 Item::App(i) => self.paint_app(ui, ctx, th, &cv, list, rs, id, i),
                 Item::Action(i) => self.paint_action(ui, ctx, th, &cv, list, rs, id, i),
+                Item::Startup(k) => self.paint_startup(ui, ctx, th, &cv, list, rs, id, k),
             }
             if self.focus == Some(idx) {
                 focus_ring(&cv, rs, th.radius, th.accent);
@@ -1375,7 +1452,17 @@ impl ForgeApp {
         }
     }
 
-    fn paint_activity(&self, th: &Theme, cv: &Canvas, rs: Rect) {
+    #[allow(clippy::too_many_arguments)]
+    fn paint_activity(
+        &mut self,
+        ui: &mut Ui,
+        ctx: &Context,
+        th: &Theme,
+        cv: &Canvas,
+        list: Rect,
+        rs: Rect,
+        id: Id,
+    ) {
         card(cv, rs, th, false);
         let w = rs.width();
         let mut y = rs.min.y + 18.0;
@@ -1388,6 +1475,22 @@ impl ForgeApp {
             th.accent_text,
             w,
         );
+        if !self.undo.is_empty() && !self.batch_busy {
+            let (_, clicked) = text_link(
+                ui,
+                ctx,
+                cv,
+                list,
+                pos2(rs.max.x - 20.0, y + t.y / 2.0),
+                id.with("undo"),
+                "Undo last batch",
+                13.0,
+                th.accent_text,
+            );
+            if clicked {
+                self.undo_batch(false);
+            }
+        }
         y += t.y + 10.0;
         if self.activity.is_empty() {
             cv.text(
@@ -1484,7 +1587,7 @@ impl ForgeApp {
     }
 
     fn keyboard(&mut self, ctx: &Context, items: &[Placed], max_scroll: f32, vh: f32) {
-        if self.dialog.is_some() || ctx.wants_keyboard_input() {
+        if self.dialog.is_some() || self.tamper.is_some() || ctx.wants_keyboard_input() {
             return;
         }
         let nav: Vec<usize> = items
@@ -1493,7 +1596,11 @@ impl ForgeApp {
             .filter(|(_, p)| {
                 matches!(
                     p.item,
-                    Item::Tweak(_) | Item::App(_) | Item::Action(_) | Item::Link(_)
+                    Item::Tweak(_)
+                        | Item::App(_)
+                        | Item::Action(_)
+                        | Item::Startup(_)
+                        | Item::Link(_)
                 )
             })
             .map(|(i, _)| i)
@@ -1535,6 +1642,8 @@ impl ForgeApp {
                     Item::App(i) if !self.apps_pane.busy => {
                         self.apps[i].selected = !self.apps[i].selected
                     }
+                    Item::Action(4) => self.export_setup(),
+                    Item::Startup(k) => self.toggle_startup(k),
                     Item::Action(i) => {
                         if i != 0 || !self.catalog.config.update_repo.trim().is_empty() {
                             self.maintenance(i, false);
@@ -1621,7 +1730,7 @@ impl ForgeApp {
         }
 
         let queued = self.queue.get(&i).copied();
-        let shown_on = queued.unwrap_or(st.on);
+        let shown_on = queued.or(st.target).unwrap_or(st.on);
         let interactive =
             !st.busy && !self.batch_busy && (t.can_revert || !st.on || queued.is_some());
         let sw = Rect::from_center_size(pos2(rs.max.x - 40.0, top.center().y), vec2(40.0, 20.0));
@@ -1809,6 +1918,61 @@ impl ForgeApp {
     }
 
     #[allow(clippy::too_many_arguments)]
+    fn paint_startup(
+        &mut self,
+        ui: &mut Ui,
+        ctx: &Context,
+        th: &Theme,
+        cv: &Canvas,
+        list: Rect,
+        rs: Rect,
+        id: Id,
+        k: usize,
+    ) {
+        let Some(it) = self.startup.as_ref().and_then(|s| s.get(k)).cloned() else {
+            return;
+        };
+        let h = hit(ui, ctx, cv, list, rs, id, true);
+        card(cv, rs, th, h.hovered);
+        let x = rs.min.x + 20.0;
+        let tw = rs.width() - 40.0 - 40.0 - 20.0;
+        let name = clip_line(cv.p, &it.name, 14.0, tw);
+        let sub = clip_line(cv.p, &format!("{}  ·  {}", it.scope, it.command), 12.0, tw);
+        let nh = measure(cv.p, &name, 14.0, false, f32::INFINITY).y;
+        let sh = measure(cv.p, &sub, 12.0, false, f32::INFINITY).y;
+        let y = rs.center().y - (nh + 3.0 + sh) / 2.0;
+        cv.text(
+            pos2(x, y),
+            Align::Min,
+            &name,
+            14.0,
+            false,
+            TEXT,
+            f32::INFINITY,
+        );
+        cv.text(
+            pos2(x, y + nh + 3.0),
+            Align::Min,
+            &sub,
+            12.0,
+            false,
+            MUTED,
+            f32::INFINITY,
+        );
+        let a = ctx.animate_bool_with_time(id.with("on"), it.enabled, 0.12);
+        toggle(
+            cv,
+            pos2(rs.max.x - 40.0, rs.center().y),
+            a,
+            th.accent,
+            h.hovered,
+        );
+        if h.clicked {
+            self.toggle_startup(k);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn paint_action(
         &mut self,
         ui: &mut Ui,
@@ -1847,7 +2011,6 @@ impl ForgeApp {
             tw,
         );
         let mut bx = rs.max.x - 20.0 - bw;
-        let n = buttons.len();
         for (k, (label, primary, enabled, size)) in buttons.iter().enumerate() {
             let r = Rect::from_min_size(pos2(bx, rs.center().y - size.y / 2.0), *size);
             let b = Btn {
@@ -1859,8 +2022,13 @@ impl ForgeApp {
                 enabled: *enabled,
             };
             if button(ui, ctx, cv, list, b, th) {
-                let is_download = i == 0 && n == 2 && k == 0;
-                self.maintenance(i, is_download);
+                match label.as_str() {
+                    "Import" => self.import_setup(),
+                    "Export" => self.export_setup(),
+                    "Update now" => self.update_now(),
+                    "Release notes" | "Open download page" => self.maintenance(i, true),
+                    _ => self.maintenance(i, false),
+                }
             }
             bx += size.x + 8.0;
         }

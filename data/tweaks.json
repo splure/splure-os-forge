@@ -7,13 +7,22 @@
     "group": "Power & CPU",
     "default": true,
     "detect": [
-      { "type": "powershell", "command": "[bool]((powercfg /getactivescheme) -match '99999999-9999-9999-9999-999999999999|e9a42b02-d5df-448d-aa00-03f14749eb61')" }
+      {
+        "type": "powershell",
+        "command": "[bool]((powercfg /getactivescheme) -match '99999999-9999-9999-9999-999999999999|e9a42b02-d5df-448d-aa00-03f14749eb61')"
+      }
     ],
     "apply": [
-      { "type": "cmd", "command": "powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 99999999-9999-9999-9999-999999999999 >nul 2>&1 & powercfg -setactive 99999999-9999-9999-9999-999999999999" }
+      {
+        "type": "cmd",
+        "command": "powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 99999999-9999-9999-9999-999999999999 >nul 2>&1 & powercfg -setactive 99999999-9999-9999-9999-999999999999"
+      }
     ],
     "revert": [
-      { "type": "cmd", "command": "powercfg -setactive 381b4222-f694-41f0-9685-ff5bb260df2e" }
+      {
+        "type": "cmd",
+        "command": "powercfg -setactive 381b4222-f694-41f0-9685-ff5bb260df2e"
+      }
     ]
   },
   {
@@ -24,10 +33,25 @@
     "group": "Power & CPU",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power", "name": "HibernateEnabled", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power",
+        "name": "HibernateEnabled",
+        "value": 0
+      }
     ],
-    "apply": [ { "type": "cmd", "command": "powercfg -h off" } ],
-    "revert": [ { "type": "cmd", "command": "powercfg -h on" } ]
+    "apply": [
+      {
+        "type": "cmd",
+        "command": "powercfg -h off"
+      }
+    ],
+    "revert": [
+      {
+        "type": "cmd",
+        "command": "powercfg -h on"
+      }
+    ]
   },
   {
     "id": "priority-separation",
@@ -37,13 +61,30 @@
     "group": "Power & CPU",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "name": "Win32PrioritySeparation", "value": 38 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+        "name": "Win32PrioritySeparation",
+        "value": 38
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "name": "Win32PrioritySeparation", "kind": "DWord", "value": 38 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+        "name": "Win32PrioritySeparation",
+        "kind": "DWord",
+        "value": 38
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "name": "Win32PrioritySeparation", "kind": "DWord", "value": 2 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+        "name": "Win32PrioritySeparation",
+        "kind": "DWord",
+        "value": 2
+      }
     ]
   },
   {
@@ -54,19 +95,70 @@
     "group": "Input",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "value": "0" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold1", "value": "0" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold2", "value": "0" }
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseSpeed",
+        "value": "0"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold1",
+        "value": "0"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold2",
+        "value": "0"
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "kind": "String", "value": "0" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold1", "kind": "String", "value": "0" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold2", "kind": "String", "value": "0" }
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseSpeed",
+        "kind": "String",
+        "value": "0"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold1",
+        "kind": "String",
+        "value": "0"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold2",
+        "kind": "String",
+        "value": "0"
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "kind": "String", "value": "1" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold1", "kind": "String", "value": "6" },
-      { "type": "registry", "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold2", "kind": "String", "value": "10" }
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseSpeed",
+        "kind": "String",
+        "value": "1"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold1",
+        "kind": "String",
+        "value": "6"
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Control Panel\\Mouse",
+        "name": "MouseThreshold2",
+        "kind": "String",
+        "value": "10"
+      }
     ],
     "requiresRestart": true
   },
@@ -78,16 +170,50 @@
     "group": "Network",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "NetworkThrottlingIndex", "value": "0xffffffff" },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "SystemResponsiveness", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "NetworkThrottlingIndex",
+        "value": "0xffffffff"
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "SystemResponsiveness",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "NetworkThrottlingIndex", "kind": "DWord", "value": "0xffffffff" },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "SystemResponsiveness", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "NetworkThrottlingIndex",
+        "kind": "DWord",
+        "value": "0xffffffff"
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "SystemResponsiveness",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "NetworkThrottlingIndex", "kind": "DWord", "value": 10 },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "name": "SystemResponsiveness", "kind": "DWord", "value": 20 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "NetworkThrottlingIndex",
+        "kind": "DWord",
+        "value": 10
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+        "name": "SystemResponsiveness",
+        "kind": "DWord",
+        "value": 20
+      }
     ],
     "requiresRestart": true
   },
@@ -99,16 +225,48 @@
     "group": "Gaming",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "value": 0 },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "value": 0
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "kind": "DWord", "value": 0 },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "kind": "DWord",
+        "value": 0
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\System\\GameConfigStore", "name": "GameDVR_Enabled", "kind": "DWord", "value": 1 },
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR" }
+      {
+        "type": "registry",
+        "path": "HKCU\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR"
+      }
     ]
   },
   {
@@ -118,12 +276,31 @@
     "category": "Tweaks",
     "group": "Services",
     "default": true,
-    "detect": [ { "type": "service", "name": "SysMain", "start": 4 } ],
-    "apply": [
-      { "type": "service", "name": "SysMain", "start": 4 },
-      { "type": "cmd", "command": "sc stop SysMain >nul 2>&1" }
+    "detect": [
+      {
+        "type": "service",
+        "name": "SysMain",
+        "start": 4
+      }
     ],
-    "revert": [ { "type": "service", "name": "SysMain", "start": 2 } ],
+    "apply": [
+      {
+        "type": "service",
+        "name": "SysMain",
+        "start": 4
+      },
+      {
+        "type": "cmd",
+        "command": "sc stop SysMain >nul 2>&1"
+      }
+    ],
+    "revert": [
+      {
+        "type": "service",
+        "name": "SysMain",
+        "start": 2
+      }
+    ],
     "requiresRestart": true
   },
   {
@@ -133,12 +310,31 @@
     "category": "Tweaks",
     "group": "Services",
     "default": false,
-    "detect": [ { "type": "service", "name": "WSearch", "start": 4 } ],
-    "apply": [
-      { "type": "service", "name": "WSearch", "start": 4 },
-      { "type": "cmd", "command": "sc stop WSearch >nul 2>&1" }
+    "detect": [
+      {
+        "type": "service",
+        "name": "WSearch",
+        "start": 4
+      }
     ],
-    "revert": [ { "type": "service", "name": "WSearch", "start": 2 } ],
+    "apply": [
+      {
+        "type": "service",
+        "name": "WSearch",
+        "start": 4
+      },
+      {
+        "type": "cmd",
+        "command": "sc stop WSearch >nul 2>&1"
+      }
+    ],
+    "revert": [
+      {
+        "type": "service",
+        "name": "WSearch",
+        "start": 2
+      }
+    ],
     "requiresRestart": true
   },
   {
@@ -149,13 +345,28 @@
     "group": "Services",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground", "value": 2 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground",
+        "value": 2
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground", "kind": "DWord", "value": 2 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground",
+        "kind": "DWord",
+        "value": 2
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground" }
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground"
+      }
     ]
   },
   {
@@ -166,19 +377,57 @@
     "group": "Privacy",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "value": 0 },
-      { "type": "service", "name": "DiagTrack", "start": 4 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry",
+        "value": 0
+      },
+      {
+        "type": "service",
+        "name": "DiagTrack",
+        "start": 4
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "kind": "DWord", "value": 0 },
-      { "type": "service", "name": "DiagTrack", "start": 4 },
-      { "type": "service", "name": "dmwappushservice", "start": 4 },
-      { "type": "cmd", "command": "sc stop DiagTrack >nul 2>&1" }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry",
+        "kind": "DWord",
+        "value": 0
+      },
+      {
+        "type": "service",
+        "name": "DiagTrack",
+        "start": 4
+      },
+      {
+        "type": "service",
+        "name": "dmwappushservice",
+        "start": 4
+      },
+      {
+        "type": "cmd",
+        "command": "sc stop DiagTrack >nul 2>&1"
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry" },
-      { "type": "service", "name": "DiagTrack", "start": 2 },
-      { "type": "service", "name": "dmwappushservice", "start": 3 }
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry"
+      },
+      {
+        "type": "service",
+        "name": "DiagTrack",
+        "start": 2
+      },
+      {
+        "type": "service",
+        "name": "dmwappushservice",
+        "start": 3
+      }
     ]
   },
   {
@@ -189,13 +438,30 @@
     "group": "Privacy",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+        "name": "Enabled",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+        "name": "Enabled",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+        "name": "Enabled",
+        "kind": "DWord",
+        "value": 1
+      }
     ]
   },
   {
@@ -207,36 +473,71 @@
     "default": true,
     "restartExplorer": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+        "name": "DisableSearchBoxSuggestions",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+        "name": "DisableSearchBoxSuggestions",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions" }
+      {
+        "type": "registryDelete",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+        "name": "DisableSearchBoxSuggestions"
+      }
     ]
   },
   {
     "id": "defender-on",
-    "name": "Turn Microsoft Defender back on",
-    "description": "Undoes the playbook's Disable Defender option: Defender, SmartScreen and Windows Security come back after a restart.",
+    "name": "Microsoft Defender",
+    "description": "On restores Microsoft Defender, SmartScreen and Windows Security. Off disables them like the playbook does. Takes effect after a restart.",
     "category": "Tweaks",
     "group": "Security",
     "default": false,
-    "canRevert": false,
+    "canRevert": true,
     "requiresRestart": true,
-    "warning": "This turns Microsoft Defender, SmartScreen and Windows Security back on. Real-time scanning costs some performance. To turn Defender off again, re-run the Splure OS playbook.",
+    "warning": "This turns Microsoft Defender, SmartScreen and Windows Security back on. Real-time scanning costs some performance. Switch it off again to disable them (needs Tamper Protection off first).",
     "detect": [
-      { "type": "registry", "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\WinDefend", "name": "Start", "value": 2 },
-      { "type": "registryMissing", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender", "name": "DisableAntiSpyware" },
-      { "type": "registryMissing", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection", "name": "DisableRealtimeMonitoring" }
+      {
+        "type": "registry",
+        "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\WinDefend",
+        "name": "Start",
+        "value": 2
+      },
+      {
+        "type": "registryMissing",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+        "name": "DisableAntiSpyware"
+      },
+      {
+        "type": "registryMissing",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+        "name": "DisableRealtimeMonitoring"
+      }
     ],
     "apply": [
-      { "type": "powershell", "command": "$parent = (Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; $data = Join-Path (Split-Path (Get-Process -Id $parent).Path) 'Data'; if (!(Test-Path \"$data\\Tools\\MinSudo.exe\")) { $data = \"$env:ProgramFiles\\Splure OS Forge\\Data\" }; $minsudo = \"$data\\Tools\\MinSudo.exe\"; $script = \"$data\\Scripts\\enable-defender.ps1\"; foreach ($f in $minsudo, $script) { if (!(Test-Path $f)) { throw \"Missing $f\" } }; $result = Join-Path $env:TEMP ('splure-defender-' + [guid]::NewGuid().ToString('N') + '.txt'); Start-Process $minsudo -ArgumentList \"--TrustedInstaller --NoLogo powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `\"$script`\" -ResultFile `\"$result`\"\" -WindowStyle Hidden; $t = 300; while (!(Test-Path $result) -and $t -gt 0) { Start-Sleep -Seconds 1; $t-- }; if (!(Test-Path $result)) { throw 'Timed out. See C:\\ProgramData\\AME\\Logs\\DefenderON.log' }; $r = (Get-Content $result -Raw).Trim(); Remove-Item $result -Force -ErrorAction SilentlyContinue; if ($r -ne 'OK') { throw $r }; 'Defender is back on. Restart to finish.'" }
+      {
+        "type": "powershell",
+        "command": "$data = $env:SPLURE_FORGE_DATA; if (!$data) { $data = \"$env:ProgramData\\SplureOSForge\\Data\" }; $minsudo = \"$data\\Tools\\MinSudo.exe\"; $script = \"$data\\Scripts\\enable-defender.ps1\"; foreach ($f in $minsudo, $script) { if (!(Test-Path $f)) { throw \"Missing $f\" } }; $result = Join-Path $env:TEMP ('splure-defender-' + [guid]::NewGuid().ToString('N') + '.txt'); Start-Process $minsudo -ArgumentList \"--TrustedInstaller --NoLogo powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `\"$script`\" -ResultFile `\"$result`\"\" -WindowStyle Hidden; $t = 300; while (!(Test-Path $result) -and $t -gt 0) { Start-Sleep -Seconds 1; $t-- }; if (!(Test-Path $result)) { throw 'Timed out. See C:\\ProgramData\\AME\\Logs\\DefenderON.log' }; $r = (Get-Content $result -Raw).Trim(); Remove-Item $result -Force -ErrorAction SilentlyContinue; if ($r -ne 'OK') { throw $r }; 'Defender is back on. Restart to finish.'"
+      }
     ],
-    "revert": []
+    "revert": [
+      {
+        "type": "powershell",
+        "command": "$data = $env:SPLURE_FORGE_DATA; if (!$data) { $data = \"$env:ProgramData\\SplureOSForge\\Data\" }; $minsudo = \"$data\\Tools\\MinSudo.exe\"; $script = \"$data\\Scripts\\disable-defender.ps1\"; foreach ($f in $minsudo, $script) { if (!(Test-Path $f)) { throw \"Missing $f\" } }; $result = Join-Path $env:TEMP ('splure-defender-' + [guid]::NewGuid().ToString('N') + '.txt'); Start-Process $minsudo -ArgumentList \"--TrustedInstaller --NoLogo powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `\"$script`\" -ResultFile `\"$result`\"\" -WindowStyle Hidden; $t = 300; while (!(Test-Path $result) -and $t -gt 0) { Start-Sleep -Seconds 1; $t-- }; if (!(Test-Path $result)) { throw 'Timed out. See C:\\ProgramData\\AME\\Logs\\DefenderOFF.log' }; $r = (Get-Content $result -Raw).Trim(); Remove-Item $result -Force -ErrorAction SilentlyContinue; if ($r -ne 'OK') { throw $r }; 'Defender is off. Restart to finish.'"
+      }
+    ]
   },
-
   {
     "id": "copilot-off",
     "name": "Remove Copilot",
@@ -245,17 +546,46 @@
     "group": "AI",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "kind": "DWord", "value": 1 },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "kind": "DWord", "value": 1 },
-      { "type": "powershell", "command": "Get-AppxPackage -AllUsers -Name '*Microsoft.Copilot*' | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue" }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "powershell",
+        "command": "Get-AppxPackage -AllUsers -Name '*Microsoft.Copilot*' | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot" },
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot" }
-    ]
+      {
+        "type": "registryDelete",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot"
+      },
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+        "name": "TurnOffWindowsCopilot"
+      }
+    ],
+    "requiresRestart": true
   },
   {
     "id": "recall-off",
@@ -265,16 +595,42 @@
     "group": "AI",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "kind": "DWord", "value": 1 },
-      { "type": "registry", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis" },
-      { "type": "registryDelete", "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis" }
-    ]
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis"
+      },
+      {
+        "type": "registryDelete",
+        "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+        "name": "DisableAIDataAnalysis"
+      }
+    ],
+    "requiresRestart": true
   },
   {
     "id": "widgets-off",
@@ -285,14 +641,30 @@
     "default": true,
     "restartExplorer": true,
     "detect": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+        "name": "AllowNewsAndInterests",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+        "name": "AllowNewsAndInterests",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests" }
-    ]
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+        "name": "AllowNewsAndInterests"
+      }
+    ],
+    "requiresRestart": true
   },
   {
     "id": "edge-remove",
@@ -303,16 +675,36 @@
     "default": false,
     "warning": "Make sure another browser is installed first (Apps page).",
     "detect": [
-      { "type": "fileMissing", "path": "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" }
+      {
+        "type": "fileMissing",
+        "path": "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Microsoft\\EdgeUpdate", "name": "DoNotUpdateToEdgeWithChromium", "kind": "DWord", "value": 1 },
-      { "type": "powershell", "command": "Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force; $setup = Get-ChildItem \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\*\\Installer\\setup.exe\" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($setup) { $stub = \"$env:SystemRoot\\SystemApps\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe\"; New-Item $stub -ItemType Directory -Force | Out-Null; New-Item \"$stub\\MicrosoftEdge.exe\" -ItemType File -Force | Out-Null; Start-Process $setup.FullName -ArgumentList '--uninstall --system-level --force-uninstall --verbose-logging' -Wait }" }
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\EdgeUpdate",
+        "name": "DoNotUpdateToEdgeWithChromium",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "powershell",
+        "command": "Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force; $setup = Get-ChildItem \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\*\\Installer\\setup.exe\" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($setup) { $stub = \"$env:SystemRoot\\SystemApps\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe\"; New-Item $stub -ItemType Directory -Force | Out-Null; New-Item \"$stub\\MicrosoftEdge.exe\" -ItemType File -Force | Out-Null; Start-Process $setup.FullName -ArgumentList '--uninstall --system-level --force-uninstall --verbose-logging' -Wait }"
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Microsoft\\EdgeUpdate", "name": "DoNotUpdateToEdgeWithChromium" },
-      { "type": "cmd", "command": "winget install --id Microsoft.Edge -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity" }
-    ]
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Microsoft\\EdgeUpdate",
+        "name": "DoNotUpdateToEdgeWithChromium"
+      },
+      {
+        "type": "powershell",
+        "command": "$stub = \"$env:SystemRoot\\SystemApps\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe\\MicrosoftEdge.exe\"; if ((Test-Path $stub) -and (Get-Item $stub).Length -eq 0) { Remove-Item $stub -Force }; winget install --id Microsoft.Edge -e --silent --force --scope machine --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null; if (-not (Test-Path \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\")) { winget install --id Microsoft.Edge -e --silent --force --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null }"
+      }
+    ],
+    "requiresRestart": true
   },
   {
     "id": "onedrive-remove",
@@ -323,17 +715,40 @@
     "default": false,
     "warning": "Files that only live in OneDrive (cloud-only) won't be on this PC after removal. Make sure they're downloaded first.",
     "detect": [
-      { "type": "fileMissing", "path": "%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe" },
-      { "type": "fileMissing", "path": "%ProgramFiles%\\Microsoft OneDrive\\OneDrive.exe" }
+      {
+        "type": "fileMissing",
+        "path": "%LOCALAPPDATA%\\Microsoft\\OneDrive\\OneDrive.exe"
+      },
+      {
+        "type": "fileMissing",
+        "path": "%ProgramFiles%\\Microsoft OneDrive\\OneDrive.exe"
+      }
     ],
     "apply": [
-      { "type": "powershell", "command": "Stop-Process -Name OneDrive -Force -ErrorAction SilentlyContinue; $s = @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\") | Where-Object { Test-Path $_ } | Select-Object -First 1; if ($s) { Start-Process $s -ArgumentList '/uninstall' -Wait } else { winget uninstall --id Microsoft.OneDrive -e --silent --accept-source-agreements --disable-interactivity | Out-Null }" },
-      { "type": "registry", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive", "name": "DisableFileSyncNGSC", "kind": "DWord", "value": 1 }
+      {
+        "type": "powershell",
+        "command": "Stop-Process -Name OneDrive -Force -ErrorAction SilentlyContinue; $s = @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\") | Where-Object { Test-Path $_ } | Select-Object -First 1; if ($s) { Start-Process $s -ArgumentList '/uninstall' -Wait } else { winget uninstall --id Microsoft.OneDrive -e --silent --accept-source-agreements --disable-interactivity | Out-Null }"
+      },
+      {
+        "type": "registry",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+        "name": "DisableFileSyncNGSC",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registryDelete", "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive", "name": "DisableFileSyncNGSC" },
-      { "type": "cmd", "command": "winget install --id Microsoft.OneDrive -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity" }
-    ]
+      {
+        "type": "registryDelete",
+        "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+        "name": "DisableFileSyncNGSC"
+      },
+      {
+        "type": "powershell",
+        "command": "$s = @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\") | Where-Object { Test-Path $_ } | Select-Object -First 1; if ($s) { Start-Process $s -ArgumentList '/allusers', '/silent' -Wait } else { winget install --id Microsoft.OneDrive -e --silent --scope machine --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null }"
+      }
+    ],
+    "requiresRestart": true
   },
   {
     "id": "store-bloat-remove",
@@ -344,14 +759,20 @@
     "default": false,
     "canRevert": false,
     "detect": [
-      { "type": "powershell", "command": "$apps = 'Clipchamp.Clipchamp','Microsoft.BingNews','Microsoft.BingWeather','Microsoft.GetHelp','Microsoft.Getstarted','Microsoft.MicrosoftSolitaireCollection','Microsoft.People','Microsoft.Todos','Microsoft.PowerAutomateDesktop','MicrosoftTeams','MSTeams','Microsoft.WindowsFeedbackHub','Microsoft.MicrosoftOfficeHub','Microsoft.WindowsMaps','Microsoft.549981C3F5F10'; [bool](-not (Get-AppxPackage -AllUsers | Where-Object { $apps -contains $_.Name }))" }
+      {
+        "type": "powershell",
+        "command": "$apps = 'Clipchamp.Clipchamp','Microsoft.BingNews','Microsoft.BingWeather','Microsoft.GetHelp','Microsoft.Getstarted','Microsoft.MicrosoftSolitaireCollection','Microsoft.People','Microsoft.Todos','Microsoft.PowerAutomateDesktop','MicrosoftTeams','MSTeams','Microsoft.WindowsFeedbackHub','Microsoft.MicrosoftOfficeHub','Microsoft.WindowsMaps','Microsoft.549981C3F5F10'; $left = @(Get-AppxPackage | Where-Object { $apps -contains $_.Name }) + @(Get-AppxProvisionedPackage -Online | Where-Object { $apps -contains $_.DisplayName }); [bool]($left.Count -eq 0)"
+      }
     ],
     "apply": [
-      { "type": "powershell", "command": "$apps = 'Clipchamp.Clipchamp','Microsoft.BingNews','Microsoft.BingWeather','Microsoft.GetHelp','Microsoft.Getstarted','Microsoft.MicrosoftSolitaireCollection','Microsoft.People','Microsoft.Todos','Microsoft.PowerAutomateDesktop','MicrosoftTeams','MSTeams','Microsoft.WindowsFeedbackHub','Microsoft.MicrosoftOfficeHub','Microsoft.WindowsMaps','Microsoft.549981C3F5F10'; $prov = Get-AppxProvisionedPackage -Online; foreach ($a in $apps) { Get-AppxPackage -AllUsers -Name $a | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue; $prov | Where-Object DisplayName -eq $a | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null }" }
+      {
+        "type": "powershell",
+        "command": "$apps = 'Clipchamp.Clipchamp','Microsoft.BingNews','Microsoft.BingWeather','Microsoft.GetHelp','Microsoft.Getstarted','Microsoft.MicrosoftSolitaireCollection','Microsoft.People','Microsoft.Todos','Microsoft.PowerAutomateDesktop','MicrosoftTeams','MSTeams','Microsoft.WindowsFeedbackHub','Microsoft.MicrosoftOfficeHub','Microsoft.WindowsMaps','Microsoft.549981C3F5F10'; Get-AppxProvisionedPackage -Online | Where-Object { $apps -contains $_.DisplayName } | ForEach-Object { try { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -AllUsers -ErrorAction Stop | Out-Null } catch { try { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Stop | Out-Null } catch { } } }; Get-AppxPackage -AllUsers | Where-Object { $apps -contains $_.Name } | ForEach-Object { $full = $_.PackageFullName; try { Remove-AppxPackage -Package $full -AllUsers -ErrorAction Stop } catch { try { Remove-AppxPackage -Package $full -ErrorAction Stop } catch { } } }; Get-AppxPackage | Where-Object { $apps -contains $_.Name } | ForEach-Object { try { Remove-AppxPackage -Package $_.PackageFullName -ErrorAction Stop } catch { } }"
+      }
     ],
-    "revert": []
+    "revert": [],
+    "requiresRestart": true
   },
-
   {
     "id": "dark-mode",
     "name": "Dark mode",
@@ -360,16 +781,50 @@
     "group": "Theme",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "value": 0 },
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "AppsUseLightTheme",
+        "value": 0
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "SystemUsesLightTheme",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "kind": "DWord", "value": 0 },
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "AppsUseLightTheme",
+        "kind": "DWord",
+        "value": 0
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "SystemUsesLightTheme",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "kind": "DWord", "value": 1 },
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "AppsUseLightTheme",
+        "kind": "DWord",
+        "value": 1
+      },
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "SystemUsesLightTheme",
+        "kind": "DWord",
+        "value": 1
+      }
     ]
   },
   {
@@ -380,13 +835,30 @@
     "group": "Theme",
     "default": false,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "EnableTransparency",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "EnableTransparency",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        "name": "EnableTransparency",
+        "kind": "DWord",
+        "value": 1
+      }
     ]
   },
   {
@@ -397,13 +869,30 @@
     "group": "Taskbar",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "TaskbarAl",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "TaskbarAl",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "TaskbarAl",
+        "kind": "DWord",
+        "value": 0
+      }
     ]
   },
   {
@@ -414,13 +903,30 @@
     "group": "Taskbar",
     "default": false,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+        "name": "SearchboxTaskbarMode",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+        "name": "SearchboxTaskbarMode",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+        "name": "SearchboxTaskbarMode",
+        "kind": "DWord",
+        "value": 1
+      }
     ]
   },
   {
@@ -431,13 +937,30 @@
     "group": "Taskbar",
     "default": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+        "name": "TaskbarEndTask",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+        "name": "TaskbarEndTask",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+        "name": "TaskbarEndTask",
+        "kind": "DWord",
+        "value": 0
+      }
     ]
   },
   {
@@ -449,13 +972,30 @@
     "default": false,
     "restartExplorer": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideIcons", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideIcons",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideIcons", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideIcons",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideIcons", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideIcons",
+        "kind": "DWord",
+        "value": 0
+      }
     ]
   },
   {
@@ -467,13 +1007,25 @@
     "default": true,
     "restartExplorer": true,
     "detect": [
-      { "type": "registryKeyExists", "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32" }
+      {
+        "type": "registryKeyExists",
+        "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32"
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32", "name": "", "kind": "String", "value": "" }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+        "name": "",
+        "kind": "String",
+        "value": ""
+      }
     ],
     "revert": [
-      { "type": "registryDeleteKey", "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" }
+      {
+        "type": "registryDeleteKey",
+        "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"
+      }
     ]
   },
   {
@@ -485,13 +1037,30 @@
     "default": true,
     "restartExplorer": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideFileExt",
+        "value": 0
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "kind": "DWord", "value": 0 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideFileExt",
+        "kind": "DWord",
+        "value": 0
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "HideFileExt",
+        "kind": "DWord",
+        "value": 1
+      }
     ]
   },
   {
@@ -503,13 +1072,30 @@
     "default": false,
     "restartExplorer": true,
     "detect": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Hidden",
+        "value": 1
+      }
     ],
     "apply": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "kind": "DWord", "value": 1 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Hidden",
+        "kind": "DWord",
+        "value": 1
+      }
     ],
     "revert": [
-      { "type": "registry", "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "kind": "DWord", "value": 2 }
+      {
+        "type": "registry",
+        "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+        "name": "Hidden",
+        "kind": "DWord",
+        "value": 2
+      }
     ]
   }
 ]

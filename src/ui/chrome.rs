@@ -8,7 +8,7 @@ use crate::scrollfx::{font, Canvas, Xf};
 use crate::theme::{self, Theme, FAINT, MUTED, TEXT};
 
 impl ForgeApp {
-    pub(super) fn titlebar(&mut self, ui: &mut Ui, ctx: &Context) {
+    pub(super) fn titlebar(&mut self, ui: &mut Ui, ctx: &Context, th: &Theme, now: f64) {
         use egui::ViewportCommand as Cmd;
         let rect = ui.max_rect();
         let painter = ui.painter().clone();
@@ -105,6 +105,7 @@ impl ForgeApp {
             font(12.0, false),
             TEXT,
         );
+        self.finder(ui, ctx, th, rect, cy, now);
     }
 
     pub(super) fn resize_edges(&self, ctx: &Context) {

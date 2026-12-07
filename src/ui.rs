@@ -1,10 +1,13 @@
 mod chrome;
+mod finder;
 mod pages;
+mod setup;
+mod tamper;
 mod widgets;
 
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use eframe::egui::{
     self, pos2, vec2, Color32, Context, Id, Key, Order, Rect, Sense, TextureHandle,
@@ -12,7 +15,8 @@ use eframe::egui::{
 
 use crate::background::Aurora;
 use crate::data::Catalog;
-use crate::engine::{AppMode, Engine, Event, Log};
+use crate::engine::{AppMode, Engine, Event, Log, Snapshot, StartupItem};
+use crate::gpu::Blur;
 use crate::rpc::Rpc;
 use crate::scrollfx::{text_h, Canvas, Scroll, Xf};
 use crate::settings::Settings;
@@ -113,6 +117,7 @@ pub enum Item {
     Tweak(usize),
     App(usize),
     Action(usize),
+    Startup(usize),
     Note(usize),
 }
 
@@ -136,6 +141,7 @@ pub struct LayoutCache {
 pub struct TweakState {
     pub on: bool,
     pub busy: bool,
+    pub target: Option<bool>,
 }
 
 #[derive(Default, Clone)]
@@ -176,6 +182,7 @@ enum Confirm {
     Batch(Vec<(usize, bool)>),
     Uninstall,
     RestartPc,
+    Undo,
 }
 
 struct Dialog {
@@ -196,9 +203,11 @@ pub struct AppsPane {
 #[derive(Default)]
 pub struct MaintPane {
     pub log: Vec<String>,
-    pub busy: [bool; 4],
+    pub busy: [bool; 5],
     pub update_text: String,
     pub update_url: Option<String>,
+    pub update_asset: Option<(String, String)>,
+    pub quit: bool,
 }
 
 pub struct ForgeApp {
@@ -220,6 +229,9 @@ pub struct ForgeApp {
     tweak_filter: [TweakFilter; 3],
     expanded: HashSet<usize>,
     batch_busy: bool,
+    batch_result: (usize, usize, usize),
+    undo: Vec<Snapshot>,
+    undoing: bool,
     activity: Vec<ActivityEntry>,
     win_version: String,
     home_status: String,
@@ -229,6 +241,11 @@ pub struct ForgeApp {
     apps_pane: AppsPane,
     maint: MaintPane,
     dialog: Option<Dialog>,
+    tamper: Option<tamper::Tamper>,
+    finder: finder::Finder,
+    startup: Option<Vec<StartupItem>>,
+    startup_loading: bool,
+    blur: Option<Arc<Mutex<Blur>>>,
     xmas: bool,
     xm: f32,
     rpc: Rpc,
@@ -289,6 +306,9 @@ impl ForgeApp {
             tweak_filter: Default::default(),
             expanded: HashSet::new(),
             batch_busy: false,
+            batch_result: (0, 0, 0),
+            undo: Vec::new(),
+            undoing: false,
             activity: Vec::new(),
             win_version: crate::engine::system::windows_version(),
             home_status: String::new(),
@@ -301,6 +321,13 @@ impl ForgeApp {
                 ..Default::default()
             },
             dialog: None,
+            tamper: None,
+            finder: finder::Finder::default(),
+            startup: None,
+            startup_loading: false,
+            blur: gl
+                .and_then(|gl| Blur::new(gl))
+                .map(|b| Arc::new(Mutex::new(b))),
             xmas,
             xm: if xmas { 1.0 } else { 0.0 },
             in_season,
@@ -348,6 +375,10 @@ impl ForgeApp {
         }
         if p == Page::Apps && !self.apps_pane.loaded {
             self.refresh_apps();
+        }
+        if p == Page::Maintenance && self.startup.is_none() && !self.startup_loading {
+            self.startup_loading = true;
+            self.engine.load_startup();
         }
     }
 
@@ -405,7 +436,12 @@ impl ForgeApp {
         if st.on && !t.can_revert {
             return;
         }
-        self.queue.insert(i, !st.on);
+        let want = !st.on;
+        if self.needs_tamper_off(i, want) {
+            self.tamper = Some(tamper::Tamper::new(i));
+            return;
+        }
+        self.queue.insert(i, want);
     }
 
     fn apply_queue(&mut self, confirmed: bool) {
@@ -413,6 +449,11 @@ impl ForgeApp {
             return;
         }
         let items: Vec<(usize, bool)> = self.queue.iter().map(|(i, w)| (*i, *w)).collect();
+        if let Some(&(i, _)) = items.iter().find(|&&(i, w)| self.needs_tamper_off(i, w)) {
+            self.queue.remove(&i);
+            self.tamper = Some(tamper::Tamper::new(i));
+            return;
+        }
         if !confirmed {
             let notes = self.warnings(&items);
             if !notes.is_empty() {
@@ -491,9 +532,11 @@ impl ForgeApp {
             return;
         }
         self.batch_busy = true;
-        for &(i, _) in &items {
+        for &(i, w) in &items {
             self.tweaks[i].busy = true;
+            self.tweaks[i].target = Some(w);
         }
+        self.batch_result = (0, 0, 0);
         let msg = format!(
             "Applying {} change{}...",
             items.len(),
@@ -507,6 +550,71 @@ impl ForgeApp {
             items
                 .into_iter()
                 .map(|(i, w)| (i, self.catalog.tweaks[i].clone(), w))
+                .collect(),
+        );
+    }
+
+    fn toggle_startup(&mut self, k: usize) {
+        let Some(it) = self.startup.as_mut().and_then(|s| s.get_mut(k)) else {
+            return;
+        };
+        let on = !it.enabled;
+        let name = it.name.clone();
+        match crate::engine::startup::set(it, on) {
+            Ok(()) => self.log_activity(
+                if on { "Enabled" } else { "Disabled" },
+                &format!("{name} at startup"),
+            ),
+            Err(e) => self.maint_log(format!("{name}: {e}")),
+        }
+        self.invalidate();
+    }
+
+    fn undo_batch(&mut self, confirmed: bool) {
+        if self.batch_busy || self.undo.is_empty() {
+            return;
+        }
+        if !confirmed {
+            let mut names: Vec<String> = self
+                .undo
+                .iter()
+                .take(8)
+                .map(|s| format!("- {}", self.catalog.tweaks[s.idx].name))
+                .collect();
+            if self.undo.len() > 8 {
+                names.push(format!("- and {} more", self.undo.len() - 8));
+            }
+            self.dialog = Some(Dialog {
+                body: format!(
+                    "Put these back the way they were before the last batch?\n\n{}",
+                    names.join("\n")
+                ),
+                action: Confirm::Undo,
+            });
+            return;
+        }
+        let snaps = std::mem::take(&mut self.undo);
+        self.batch_busy = true;
+        self.undoing = true;
+        self.batch_result = (0, 0, 0);
+        for s in &snaps {
+            self.tweaks[s.idx].busy = true;
+            self.tweaks[s.idx].target = Some(!s.want);
+        }
+        let msg = format!(
+            "Undoing {} change{}...",
+            snaps.len(),
+            if snaps.len() == 1 { "" } else { "s" }
+        );
+        for s in self.tweak_status.iter_mut() {
+            *s = msg.clone();
+        }
+        self.home_status = msg;
+        self.invalidate();
+        self.engine.undo(
+            snaps
+                .into_iter()
+                .map(|s| (self.catalog.tweaks[s.idx].clone(), s))
                 .collect(),
         );
     }
@@ -617,6 +725,19 @@ impl ForgeApp {
             .count()
     }
 
+    fn update_now(&mut self) {
+        if self.maint.busy[0] || self.any_busy() {
+            return;
+        }
+        let Some((tag, asset)) = self.maint.update_asset.clone() else {
+            return;
+        };
+        self.maint.busy[0] = true;
+        self.maint.update_text = format!("Downloading {tag}...");
+        self.invalidate();
+        self.engine.self_update(asset);
+    }
+
     fn maintenance(&mut self, action: usize, url: bool) {
         if url {
             if let Some(u) = &self.maint.update_url {
@@ -651,11 +772,14 @@ impl ForgeApp {
         }
     }
 
-    fn handle_events(&mut self) {
+    fn handle_events(&mut self, now: f64) {
         for e in self.engine.poll() {
             match e {
                 Event::Detected { idx, on } => {
-                    self.tweaks[idx] = TweakState { on, busy: false };
+                    self.tweaks[idx] = TweakState {
+                        on,
+                        ..Default::default()
+                    };
                     self.update_tweak_summary(idx);
                     self.invalidate();
                 }
@@ -665,7 +789,10 @@ impl ForgeApp {
                     on,
                     error,
                 } => {
-                    self.tweaks[idx] = TweakState { on, busy: false };
+                    self.tweaks[idx] = TweakState {
+                        on,
+                        ..Default::default()
+                    };
                     let t = &self.catalog.tweaks[idx];
                     let msg = match &error {
                         Some(e) => format!("Failed: {}: {e}", t.name),
@@ -680,6 +807,11 @@ impl ForgeApp {
                         ),
                     };
                     let name = t.name.clone();
+                    match (&error, on == want) {
+                        (Some(_), _) => self.batch_result.2 += 1,
+                        (None, true) => self.batch_result.0 += 1,
+                        (None, false) => self.batch_result.1 += 1,
+                    }
                     let restart = error.is_none() && t.requires_restart && on == want;
                     if restart && !self.restart_list.contains(&name) {
                         self.restart_list.push(name.clone());
@@ -691,12 +823,33 @@ impl ForgeApp {
                         self.log_activity(if want { "Applied" } else { "Reverted" }, &name);
                     }
                 }
-                Event::BatchDone { ok, failed } => {
+                Event::Backup(b) => {
+                    if !b.is_empty() {
+                        self.undo = b;
+                    }
+                }
+                Event::BatchDone => {
                     self.batch_busy = false;
-                    let msg = if failed == 0 {
-                        format!("Applied {ok} change{}.", if ok == 1 { "" } else { "s" })
+                    let (ok, stuck, failed) = self.batch_result;
+                    let (verb, done) = if std::mem::take(&mut self.undoing) {
+                        ("Undid", "undone")
                     } else {
-                        format!("{ok} applied, {failed} failed.")
+                        ("Applied", "applied")
+                    };
+                    let msg = if stuck == 0 && failed == 0 {
+                        format!("{verb} {ok} change{}.", if ok == 1 { "" } else { "s" })
+                    } else {
+                        let mut parts = vec![format!("{ok} {done}")];
+                        if stuck > 0 {
+                            parts.push(format!(
+                                "{stuck} didn't stick (Windows may be blocking {})",
+                                if stuck == 1 { "it" } else { "them" }
+                            ));
+                        }
+                        if failed > 0 {
+                            parts.push(format!("{failed} failed"));
+                        }
+                        format!("{}.", parts.join(", "))
                     };
                     for s in self.tweak_status.iter_mut() {
                         *s = msg.clone();
@@ -777,6 +930,10 @@ impl ForgeApp {
                         }
                     }
                 }
+                Event::Offline => {
+                    self.apps_pane.busy = false;
+                    self.apps_pane.status = "No internet connection. Connect and try again.".into();
+                }
                 Event::AppsFinished { done, failed } => {
                     self.apps_pane.busy = false;
                     self.apps_pane.status = if failed == 0 {
@@ -797,8 +954,9 @@ impl ForgeApp {
                 Event::Update(r) => {
                     self.maint.busy[0] = false;
                     self.maint.update_text = match r {
-                        Ok(Some((tag, url))) => {
+                        Ok(Some((tag, url, asset))) => {
                             self.maint.update_url = Some(url);
+                            self.maint.update_asset = asset.map(|a| (tag.clone(), a));
                             format!("{tag} is available.")
                         }
                         Ok(None) => "You're on the latest version.".into(),
@@ -806,7 +964,25 @@ impl ForgeApp {
                     };
                     self.invalidate();
                 }
+                Event::Updated(r) => match r {
+                    Ok(()) => {
+                        self.maint.update_text = "Updated. Restarting...".into();
+                        self.maint.quit = true;
+                    }
+                    Err(e) => {
+                        self.maint.busy[0] = false;
+                        self.maint.update_text = e;
+                        self.invalidate();
+                    }
+                },
                 Event::MaintFinished(slot) => self.maint.busy[slot] = false,
+                Event::Startup(items) => {
+                    self.startup = Some(items);
+                    self.startup_loading = false;
+                    self.invalidate();
+                }
+                Event::SetupSaved(r) => self.setup_saved(r),
+                Event::SetupLoaded(r) => self.setup_loaded(r, now),
             }
         }
     }
@@ -991,6 +1167,7 @@ impl ForgeApp {
                         Confirm::Batch(items) => self.start_batch(items),
                         Confirm::Uninstall => self.run_apps(AppMode::Uninstall, true),
                         Confirm::RestartPc => self.engine.restart_pc(),
+                        Confirm::Undo => self.undo_batch(true),
                     }
                 }
             }
@@ -1032,7 +1209,10 @@ impl eframe::App for ForgeApp {
         if !self.rounded {
             self.rounded = crate::win::round_corners(frame);
         }
-        self.handle_events();
+        self.handle_events(ctx.input(|i| i.time));
+        if self.maint.quit {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
 
         let (now, dt) = ctx.input(|i| (i.time, i.stable_dt.min(0.05)));
         let target = if self.xmas { 1.0 } else { 0.0 };
@@ -1047,7 +1227,7 @@ impl eframe::App for ForgeApp {
         }
 
         self.aurora.reserve(ctx);
-        if self.dialog.is_none() {
+        if self.dialog.is_none() && self.tamper.is_none() {
             self.shortcuts(ctx, now);
         }
 
@@ -1056,7 +1236,7 @@ impl eframe::App for ForgeApp {
             .exact_height(TITLEBAR_H)
             .show_separator_line(false)
             .frame(egui::Frame::none())
-            .show(ctx, |ui| self.titlebar(ui, ctx));
+            .show(ctx, |ui| self.titlebar(ui, ctx, &th, now));
 
         let mut goto = None;
         egui::SidePanel::left("nav")
@@ -1087,6 +1267,7 @@ impl eframe::App for ForgeApp {
         );
 
         self.dialog(ctx, &th);
+        self.tamper(ctx, &th, now);
 
         self.track_window(ctx);
         self.settings.page = self.page.index();

@@ -56,7 +56,7 @@ float cardMask(vec2 pt) {
     return m;
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { return fract(sin(mod(dot(p, vec2(127.1, 311.7)), 6.2831853)) * 43758.5453); }
 
 float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -290,6 +290,192 @@ impl GpuBg {
             callback: Arc::new(egui_glow::CallbackFn::new(move |info, painter| {
                 if let Ok(bg) = this.lock() {
                     bg.draw(painter.gl(), &info, &u);
+                }
+            })),
+        }
+    }
+}
+
+const BLUR: &str = r#"
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform float uAmt;
+
+void main() {
+    float lod = uAmt * 3.5;
+    float step = exp2(lod) * 0.9 * uAmt;
+    vec4 c = vec4(0.0);
+    float w = 0.0;
+    for (int x = -2; x <= 2; x++) {
+        for (int y = -2; y <= 2; y++) {
+            vec2 o = vec2(float(x), float(y));
+            float k = exp(-dot(o, o) / 4.5);
+            c += TEX(uTex, v_uv + o * uTexel * step, lod) * k;
+            w += k;
+        }
+    }
+    c /= w;
+    FRAG_OUT = vec4(c.rgb * (1.0 - 0.45 * uAmt), 1.0);
+}
+"#;
+
+pub struct Blur {
+    program: glow::Program,
+    vbo: glow::Buffer,
+    vao: Option<glow::VertexArray>,
+    tex: glow::Texture,
+    loc: [Option<glow::UniformLocation>; 3],
+}
+
+impl Blur {
+    pub fn new(gl: &glow::Context) -> Option<Self> {
+        let version = egui_glow::ShaderVersion::get(gl);
+        let new_io = version.is_new_shader_interface();
+        let header = version.version_declaration();
+        let precision = "#ifdef GL_ES\nprecision highp float;\n#endif\n";
+        let vs = if new_io {
+            format!("{header}\n{precision}in vec2 p;\nout vec2 v_uv;\nvoid main() {{ v_uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }}\n")
+        } else {
+            format!("{header}\n{precision}attribute vec2 p;\nvarying vec2 v_uv;\nvoid main() {{ v_uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }}\n")
+        };
+        let fs = if new_io {
+            format!(
+                "{header}\n{precision}in vec2 v_uv;\nout vec4 fragColor;\n{}",
+                BLUR.replace("FRAG_OUT", "fragColor")
+                    .replace("TEX", "texture")
+            )
+        } else {
+            format!(
+                "{header}\n{precision}varying vec2 v_uv;\n{}",
+                BLUR.replace("FRAG_OUT", "gl_FragColor")
+                    .replace("TEX", "texture2D")
+            )
+        };
+
+        unsafe {
+            let program = gl.create_program().ok()?;
+            let mut shaders = vec![];
+            for (kind, src) in [(glow::VERTEX_SHADER, vs), (glow::FRAGMENT_SHADER, fs)] {
+                let s = gl.create_shader(kind).ok()?;
+                gl.shader_source(s, &src);
+                gl.compile_shader(s);
+                if !gl.get_shader_compile_status(s) {
+                    eprintln!("blur shader: {}", gl.get_shader_info_log(s));
+                    gl.delete_shader(s);
+                    gl.delete_program(program);
+                    return None;
+                }
+                gl.attach_shader(program, s);
+                shaders.push(s);
+            }
+            gl.bind_attrib_location(program, 0, "p");
+            gl.link_program(program);
+            for s in shaders {
+                gl.detach_shader(program, s);
+                gl.delete_shader(s);
+            }
+            if !gl.get_program_link_status(program) {
+                eprintln!("blur shader: {}", gl.get_program_info_log(program));
+                gl.delete_program(program);
+                return None;
+            }
+
+            let vbo = gl.create_buffer().ok()?;
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
+            let quad: [f32; 8] = [-1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0];
+            let bytes: Vec<u8> = quad.iter().flat_map(|v| v.to_ne_bytes()).collect();
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &bytes, glow::STATIC_DRAW);
+            gl.bind_buffer(glow::ARRAY_BUFFER, None);
+
+            let vao = gl.create_vertex_array().ok();
+            if let Some(vao) = vao {
+                gl.bind_vertex_array(Some(vao));
+                gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
+                gl.enable_vertex_attrib_array(0);
+                gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 0, 0);
+                gl.bind_vertex_array(None);
+                gl.bind_buffer(glow::ARRAY_BUFFER, None);
+            }
+
+            let tex = gl.create_texture().ok()?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(tex));
+            let params = [
+                (glow::TEXTURE_MIN_FILTER, glow::LINEAR_MIPMAP_LINEAR),
+                (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
+                (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
+                (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
+            ];
+            for (k, v) in params {
+                gl.tex_parameter_i32(glow::TEXTURE_2D, k, v as i32);
+            }
+            gl.bind_texture(glow::TEXTURE_2D, None);
+
+            let loc = ["uTex", "uTexel", "uAmt"].map(|n| gl.get_uniform_location(program, n));
+            Some(Self {
+                program,
+                vbo,
+                vao,
+                tex,
+                loc,
+            })
+        }
+    }
+
+    fn draw(&self, gl: &glow::Context, info: &egui::PaintCallbackInfo, amt: f32) {
+        let vp = info.viewport_in_pixels();
+        let (w, h) = (vp.width_px, vp.height_px);
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        unsafe {
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.tex));
+            gl.copy_tex_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                glow::RGBA,
+                vp.left_px,
+                vp.from_bottom_px,
+                w,
+                h,
+                0,
+            );
+            gl.generate_mipmap(glow::TEXTURE_2D);
+
+            gl.use_program(Some(self.program));
+            gl.uniform_1_i32(self.loc[0].as_ref(), 0);
+            gl.uniform_2_f32(self.loc[1].as_ref(), 1.0 / w as f32, 1.0 / h as f32);
+            gl.uniform_1_f32(self.loc[2].as_ref(), amt);
+            gl.disable(glow::BLEND);
+
+            match self.vao {
+                Some(vao) => gl.bind_vertex_array(Some(vao)),
+                None => {
+                    gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
+                    gl.enable_vertex_attrib_array(0);
+                    gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 0, 0);
+                }
+            }
+            gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+            if self.vao.is_some() {
+                gl.bind_vertex_array(None);
+            } else {
+                gl.disable_vertex_attrib_array(0);
+                gl.bind_buffer(glow::ARRAY_BUFFER, None);
+            }
+            gl.enable(glow::BLEND);
+            gl.bind_texture(glow::TEXTURE_2D, None);
+            gl.use_program(None);
+        }
+    }
+
+    pub fn callback(this: &Arc<Mutex<Self>>, rect: Rect, amt: f32) -> egui::PaintCallback {
+        let this = this.clone();
+        egui::PaintCallback {
+            rect,
+            callback: Arc::new(egui_glow::CallbackFn::new(move |info, painter| {
+                if let Ok(b) = this.lock() {
+                    b.draw(painter.gl(), &info, amt);
                 }
             })),
         }

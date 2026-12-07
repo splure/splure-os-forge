@@ -4,6 +4,77 @@ use super::process::{self, last_line};
 
 const OK_CODES: [i32; 3] = [0, 0x8A15_002Bu32 as i32, 0x8A15_0061u32 as i32];
 
+#[cfg(windows)]
+pub fn save_setup(json: &str) -> Result<Option<String>, String> {
+    let Some(path) = rfd::FileDialog::new()
+        .set_title("Export setup")
+        .add_filter("Splure setup", &["splure"])
+        .set_file_name("my-setup.splure")
+        .save_file()
+    else {
+        return Ok(None);
+    };
+    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    Ok(Some(path.display().to_string()))
+}
+
+#[cfg(windows)]
+pub fn load_setup() -> Result<Option<String>, String> {
+    let Some(path) = rfd::FileDialog::new()
+        .set_title("Import setup")
+        .add_filter("Splure setup", &["splure", "json"])
+        .pick_file()
+    else {
+        return Ok(None);
+    };
+    std::fs::read_to_string(&path)
+        .map(Some)
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn save_setup(_: &str) -> Result<Option<String>, String> {
+    Err("Only available on Windows.".into())
+}
+
+#[cfg(not(windows))]
+pub fn load_setup() -> Result<Option<String>, String> {
+    Err("Only available on Windows.".into())
+}
+
+pub fn tamper_on() -> bool {
+    matches!(
+        super::registry::get(
+            "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features",
+            "TamperProtection",
+        ),
+        Some(super::registry::RegData::Dword(d)) if d & 1 == 1
+    )
+}
+
+pub fn open_tamper_settings() {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("explorer.exe")
+            .arg("windowsdefender://threatsettings")
+            .creation_flags(0x0800_0000)
+            .spawn();
+    }
+}
+
+pub fn online() -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+    ["cdn.winget.microsoft.com:443", "www.msftconnecttest.com:80"]
+        .iter()
+        .any(|host| {
+            host.to_socket_addrs().is_ok_and(|mut addrs| {
+                addrs.any(|a| TcpStream::connect_timeout(&a, Duration::from_secs(3)).is_ok())
+            })
+        })
+}
+
 pub fn winget_available() -> bool {
     process::run("winget", &["--version"]).map_or(false, |r| r.code == 0)
 }
@@ -143,6 +214,7 @@ Checkpoint-Computer -Description 'Splure OS Forge' -RestorePointType MODIFY_SETT
 pub struct Release {
     pub tag: String,
     pub url: String,
+    pub asset: Option<String>,
 }
 
 fn version(s: &str) -> Vec<u32> {
@@ -164,7 +236,8 @@ pub fn latest_release(repo: &str) -> Result<Release, String> {
     let script = format!(
         "try {{ \
 $r = Invoke-RestMethod -Uri 'https://api.github.com/repos/{repo}/releases/latest' -Headers @{{ 'User-Agent' = 'SplureOSForge'; 'Accept' = 'application/vnd.github+json' }} -TimeoutSec 15; \
-[pscustomobject]@{{ tag = $r.tag_name; url = $r.html_url }} | ConvertTo-Json -Compress \
+$a = $r.assets | Where-Object {{ $_.name -eq 'SplureOSForge.exe' }} | Select-Object -First 1; \
+[pscustomobject]@{{ tag = $r.tag_name; url = $r.html_url; asset = $a.browser_download_url }} | ConvertTo-Json -Compress \
 }} catch {{ \
 $code = 0; if ($_.Exception.Response) {{ $code = [int]$_.Exception.Response.StatusCode }}; \
 [pscustomobject]@{{ error = $code }} | ConvertTo-Json -Compress \
@@ -190,8 +263,58 @@ $code = 0; if ($_.Exception.Response) {{ $code = [int]$_.Exception.Response.Stat
             .as_str()
             .map(str::to_string)
             .unwrap_or_else(|| format!("https://github.com/{repo}/releases")),
+        asset: v["asset"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_string),
         tag,
     })
+}
+
+pub fn self_update(asset: &str) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = exe.parent().ok_or("Can't find the app folder.")?;
+    let new = dir.join("SplureOSForge.new.exe");
+    let old = dir.join("SplureOSForge.old.exe");
+    let q = |s: &str| s.replace('\'', "''");
+    let script = format!(
+        "$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; \
+Invoke-WebRequest -Uri '{}' -OutFile '{}' -UseBasicParsing -TimeoutSec 180",
+        q(asset),
+        q(&new.display().to_string())
+    );
+    let r = process::powershell(&script)?;
+    let bytes = std::fs::read(&new).map_err(|_| {
+        if r.code != 0 {
+            "Download failed. Check your connection.".to_string()
+        } else {
+            "Download failed.".to_string()
+        }
+    })?;
+    if bytes.len() < 1_000_000 || !bytes.starts_with(b"MZ") {
+        let _ = std::fs::remove_file(&new);
+        return Err("The download wasn't a valid app file.".into());
+    }
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old).map_err(|e| format!("Couldn't replace the app: {e}"))?;
+    if let Err(e) = std::fs::rename(&new, &exe) {
+        let _ = std::fs::rename(&old, &exe);
+        return Err(format!("Couldn't replace the app: {e}"));
+    }
+    std::process::Command::new(&exe)
+        .spawn()
+        .map_err(|e| format!("Updated, but couldn't restart: {e}"))?;
+    Ok(())
+}
+
+pub fn cleanup_update() {
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|d| d.to_path_buf()))
+    {
+        let _ = std::fs::remove_file(dir.join("SplureOSForge.old.exe"));
+        let _ = std::fs::remove_file(dir.join("SplureOSForge.new.exe"));
+    }
 }
 
 #[cfg(test)]

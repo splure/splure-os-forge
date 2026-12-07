@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod background;
+mod bundled;
 mod data;
 mod engine;
 mod gpu;
@@ -13,6 +14,8 @@ mod ui;
 mod win;
 
 fn main() -> eframe::Result<()> {
+    bundled::extract();
+    engine::system::cleanup_update();
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("Splure OS Forge")
         .with_inner_size([1100.0, 740.0])

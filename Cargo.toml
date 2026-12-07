@@ -1,6 +1,6 @@
 [package]
 name = "splure-os-forge"
-version = "1.0.1"
+version = "1.0.3"
 edition = "2021"
 description = "Splure OS Forge"
 repository = "https://github.com/splure/splure-os-forge"
@@ -24,6 +24,7 @@ strip = true
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
 winreg = "0.52"
+rfd = "0.15"
 
 [build-dependencies]
 winresource = "0.1"

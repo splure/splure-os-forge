@@ -1,5 +1,30 @@
 use serde_json::Value;
 
+pub struct Raw {
+    vtype: u32,
+    bytes: Vec<u8>,
+}
+
+impl Raw {
+    pub fn binary(bytes: Vec<u8>) -> Self {
+        Self { vtype: 3, bytes }
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+fn utf16(b: &[u8]) -> String {
+    let units: Vec<u16> = b
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .collect();
+    String::from_utf16_lossy(&units)
+        .trim_end_matches('\0')
+        .to_string()
+}
+
 #[derive(Debug, PartialEq)]
 pub enum RegData {
     Dword(u32),
@@ -48,7 +73,7 @@ pub fn matches(actual: Option<RegData>, expected: &Value) -> bool {
 
 #[cfg(windows)]
 mod imp {
-    use super::{as_text, parse_num, RegData};
+    use super::{as_text, parse_num, utf16, Raw, RegData};
     use serde_json::Value;
     use winreg::enums::*;
     use winreg::{RegKey, RegValue};
@@ -87,19 +112,57 @@ mod imp {
             REG_QWORD if b.len() >= 8 => RegData::Qword(u64::from_le_bytes([
                 b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
             ])),
-            REG_SZ | REG_EXPAND_SZ => {
-                let units: Vec<u16> = b
-                    .chunks_exact(2)
-                    .map(|c| u16::from_le_bytes([c[0], c[1]]))
-                    .collect();
-                RegData::Text(
-                    String::from_utf16_lossy(&units)
-                        .trim_end_matches('\0')
-                        .to_string(),
-                )
-            }
+            REG_SZ | REG_EXPAND_SZ => RegData::Text(utf16(b)),
             _ => RegData::Other,
         })
+    }
+
+    pub fn strings(path: &str) -> Vec<(String, String)> {
+        let Some(key) = open(path, false) else {
+            return vec![];
+        };
+        key.enum_values()
+            .filter_map(|r| r.ok())
+            .filter_map(|(name, v)| match v.vtype {
+                REG_SZ | REG_EXPAND_SZ => Some((name, utf16(&v.bytes))),
+                _ => None,
+            })
+            .collect()
+    }
+
+    pub fn get_raw(path: &str, name: &str) -> Option<Raw> {
+        let raw = open(path, false)?.get_raw_value(name).ok()?;
+        Some(Raw {
+            vtype: raw.vtype as u32,
+            bytes: raw.bytes,
+        })
+    }
+
+    pub fn set_raw(path: &str, name: &str, raw: &Raw) -> Result<(), String> {
+        let vtype = match raw.vtype {
+            0 => REG_NONE,
+            1 => REG_SZ,
+            2 => REG_EXPAND_SZ,
+            3 => REG_BINARY,
+            4 => REG_DWORD,
+            5 => REG_DWORD_BIG_ENDIAN,
+            6 => REG_LINK,
+            7 => REG_MULTI_SZ,
+            11 => REG_QWORD,
+            other => return Err(format!("{path}\\{name}: unsupported type {other}")),
+        };
+        let (root, sub) = split(path)?;
+        let (key, _) = root
+            .create_subkey_with_flags(sub, KEY_ALL_ACCESS | KEY_WOW64_64KEY)
+            .map_err(|e| format!("{path}: {e}"))?;
+        key.set_raw_value(
+            name,
+            &RegValue {
+                bytes: raw.bytes.clone(),
+                vtype,
+            },
+        )
+        .map_err(|e| format!("{path}\\{name}: {e}"))
     }
 
     pub fn set(path: &str, name: &str, kind: &str, value: &Value) -> Result<(), String> {
@@ -151,8 +214,18 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
-    use super::RegData;
+    use super::{Raw, RegData};
     use serde_json::Value;
+
+    pub fn get_raw(_: &str, _: &str) -> Option<Raw> {
+        None
+    }
+    pub fn strings(_: &str) -> Vec<(String, String)> {
+        vec![]
+    }
+    pub fn set_raw(_: &str, _: &str, _: &Raw) -> Result<(), String> {
+        Err("registry is only available on Windows".into())
+    }
 
     pub fn key_exists(_: &str) -> bool {
         false
@@ -171,4 +244,4 @@ mod imp {
     }
 }
 
-pub use imp::{delete_key, delete_value, get, key_exists, set};
+pub use imp::{delete_key, delete_value, get, get_raw, key_exists, set, set_raw, strings};

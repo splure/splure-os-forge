@@ -1,5 +1,6 @@
 pub mod process;
 pub mod registry;
+pub mod startup;
 pub mod system;
 pub mod tweaks;
 
@@ -9,7 +10,9 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use eframe::egui::Context;
 
 use crate::data::{AppEntry, Tweak};
+pub use startup::StartupItem;
 pub use system::AppMode;
+pub use tweaks::Snapshot;
 
 pub enum Event {
     Detected {
@@ -22,10 +25,8 @@ pub enum Event {
         on: bool,
         error: Option<String>,
     },
-    BatchDone {
-        ok: usize,
-        failed: usize,
-    },
+    BatchDone,
+    Backup(Vec<Snapshot>),
     WingetState(Result<(HashSet<String>, HashSet<String>), String>),
     AppStarted {
         idx: usize,
@@ -37,13 +38,18 @@ pub enum Event {
         error: Option<String>,
     },
     Restart(Result<(), String>),
+    Offline,
     AppsFinished {
         done: usize,
         failed: usize,
     },
     Log(Log, String),
-    Update(Result<Option<(String, String)>, String>),
+    Update(Result<Option<(String, String, Option<String>)>, String>),
+    Updated(Result<(), String>),
     MaintFinished(usize),
+    Startup(Vec<StartupItem>),
+    SetupSaved(Result<Option<String>, String>),
+    SetupLoaded(Result<Option<String>, String>),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -113,6 +119,11 @@ impl Engine {
 
     pub fn run_apps(&self, picked: Vec<(usize, AppEntry)>, mode: AppMode) {
         self.spawn(move |out| {
+            if mode != AppMode::Uninstall && !system::online() {
+                out.send(Event::Log(Log::Apps, "> no internet connection".into()));
+                out.send(Event::Offline);
+                return;
+            }
             let (mut done, mut failed) = (0, 0);
             for (idx, app) in picked {
                 out.send(Event::AppStarted { idx, mode });
@@ -139,23 +150,22 @@ impl Engine {
 
     pub fn apply_batch(&self, items: Vec<(usize, Tweak, bool)>) {
         self.spawn(move |out| {
-            let (mut ok, mut failed, mut explorer) = (0, 0, false);
+            let mut explorer = false;
+            let mut online = None;
+            let mut backup = vec![];
             for (idx, t, want) in items {
-                let error = tweaks::set(&t, want, false, &mut |_| {}).err();
-                let on = if t.detect.is_empty() {
-                    if error.is_none() {
-                        want
-                    } else {
-                        !want
-                    }
+                let offline =
+                    tweaks::needs_network(&t, want) && !*online.get_or_insert_with(system::online);
+                let snap = tweaks::snapshot(idx, &t, want);
+                let error = if offline {
+                    Some("No internet connection. Connect and try again.".to_string())
                 } else {
-                    tweaks::detect(&t)
+                    tweaks::set(&t, want, false, &mut |_| {}).err()
                 };
+                let on = settle(&t, want, &error);
                 if error.is_none() {
-                    ok += 1;
                     explorer |= t.restart_explorer;
-                } else {
-                    failed += 1;
+                    backup.push(snap);
                 }
                 out.send(Event::TweakDone {
                     idx,
@@ -167,8 +177,49 @@ impl Engine {
             if explorer {
                 tweaks::restart_explorer();
             }
-            out.send(Event::BatchDone { ok, failed });
+            out.send(Event::Backup(backup));
+            out.send(Event::BatchDone);
         });
+    }
+
+    pub fn undo(&self, items: Vec<(Tweak, Snapshot)>) {
+        self.spawn(move |out| {
+            let mut explorer = false;
+            for (t, snap) in items {
+                let want = !snap.want;
+                let error = tweaks::restore(&t, &snap).err();
+                let on = settle(&t, want, &error);
+                if error.is_none() {
+                    explorer |= t.restart_explorer;
+                }
+                out.send(Event::TweakDone {
+                    idx: snap.idx,
+                    want,
+                    on,
+                    error,
+                });
+            }
+            if explorer {
+                tweaks::restart_explorer();
+            }
+            out.send(Event::BatchDone);
+        });
+    }
+
+    pub fn self_update(&self, asset: String) {
+        self.spawn(move |out| out.send(Event::Updated(system::self_update(&asset))));
+    }
+
+    pub fn load_startup(&self) {
+        self.spawn(|out| out.send(Event::Startup(startup::list())));
+    }
+
+    pub fn save_setup(&self, json: String) {
+        self.spawn(move |out| out.send(Event::SetupSaved(system::save_setup(&json))));
+    }
+
+    pub fn load_setup(&self) {
+        self.spawn(|out| out.send(Event::SetupLoaded(system::load_setup())));
     }
 
     pub fn restart_pc(&self) {
@@ -177,8 +228,9 @@ impl Engine {
 
     pub fn check_update(&self, repo: String, current: String) {
         self.spawn(move |out| {
-            let r = system::latest_release(&repo)
-                .map(|rel| system::is_newer(&rel.tag, &current).then_some((rel.tag, rel.url)));
+            let r = system::latest_release(&repo).map(|rel| {
+                system::is_newer(&rel.tag, &current).then_some((rel.tag, rel.url, rel.asset))
+            });
             out.send(Event::Update(r));
         });
     }
@@ -261,5 +313,15 @@ impl Engine {
             out.send(Event::Log(Log::Maintenance, "Explorer restarted.".into()));
             out.send(Event::MaintFinished(slot));
         });
+    }
+}
+
+fn settle(t: &Tweak, want: bool, error: &Option<String>) -> bool {
+    if !t.detect.is_empty() {
+        tweaks::detect(t)
+    } else if error.is_none() {
+        want
+    } else {
+        !want
     }
 }

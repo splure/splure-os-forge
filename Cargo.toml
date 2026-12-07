@@ -1,0 +1,25 @@
+[package]
+name = "splure-os-forge"
+version = "1.0.1"
+edition = "2021"
+description = "Splure OS Forge"
+repository = "https://github.com/splure/splure-os-forge"
+
+[dependencies]
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+winreg = "0.52"
+
+[build-dependencies]
+winresource = "0.1"

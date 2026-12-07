@@ -27,6 +27,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/SplureOSForge.exe dist/SplureOSForge.exe
+          New-Item -ItemType Directory -Force playbook/Executables/SplureOSForge | Out-Null
           Copy-Item dist/SplureOSForge.exe playbook/Executables/SplureOSForge/SplureOSForge.exe
           Compress-Archive -Path playbook/* -DestinationPath dist/SplureOSForge-playbook.zip -Force
 

@@ -14,7 +14,18 @@ Requires Rust (stable) and the Visual Studio C++ Build Tools.
 cargo build --release
 ```
 
-The executable is written to `target/release/splure-os-forge.exe`.
+The executable is written to `target/release/SplureOSForge.exe`.
+
+Or run `build.cmd`, which also copies the executable into `playbook/`.
+
+## Playbook
+
+`playbook/` holds the files the Splure OS playbook uses to install Forge:
+
+- `Configuration/splure/install-forge.yml`
+- `Executables/SplureOSForge/install-forge.ps1` and `SplureOSForge.exe`
+
+Copy both folders into the playbook, or use `SplureOSForge-playbook.zip` from a release. Forge is installed to `Program Files\Splure OS Forge` with a Start menu shortcut and an entry in Installed apps.
 
 ## Data
 
@@ -36,4 +47,4 @@ git tag v1.0.2
 git push origin v1.0.2
 ```
 
-GitHub Actions builds the executable and attaches it to the release.
+GitHub Actions builds `SplureOSForge.exe` and `SplureOSForge-playbook.zip` and attaches both to the release.

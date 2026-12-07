@@ -802,7 +802,7 @@ impl ForgeApp {
                             format!("{tag} is available.")
                         }
                         Ok(None) => "You're on the latest version.".into(),
-                        Err(e) => format!("Couldn't check: {e}"),
+                        Err(e) => e,
                     };
                     self.invalidate();
                 }

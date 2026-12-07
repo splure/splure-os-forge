@@ -5,6 +5,10 @@ edition = "2021"
 description = "Splure OS Forge"
 repository = "https://github.com/splure/splure-os-forge"
 
+[[bin]]
+name = "SplureOSForge"
+path = "src/main.rs"
+
 [dependencies]
 eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
 serde = { version = "1", features = ["derive"] }

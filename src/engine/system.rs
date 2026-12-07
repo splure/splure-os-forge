@@ -162,18 +162,28 @@ pub fn is_newer(remote: &str, current: &str) -> bool {
 
 pub fn latest_release(repo: &str) -> Result<Release, String> {
     let script = format!(
-        "$r = Invoke-RestMethod -Uri 'https://api.github.com/repos/{repo}/releases/latest' -Headers @{{ 'User-Agent' = 'SplureOSForge'; 'Accept' = 'application/vnd.github+json' }} -TimeoutSec 15; \
-[pscustomobject]@{{ tag = $r.tag_name; url = $r.html_url }} | ConvertTo-Json -Compress"
+        "try {{ \
+$r = Invoke-RestMethod -Uri 'https://api.github.com/repos/{repo}/releases/latest' -Headers @{{ 'User-Agent' = 'SplureOSForge'; 'Accept' = 'application/vnd.github+json' }} -TimeoutSec 15; \
+[pscustomobject]@{{ tag = $r.tag_name; url = $r.html_url }} | ConvertTo-Json -Compress \
+}} catch {{ \
+$code = 0; if ($_.Exception.Response) {{ $code = [int]$_.Exception.Response.StatusCode }}; \
+[pscustomobject]@{{ error = $code }} | ConvertTo-Json -Compress \
+}}"
     );
     let r = process::powershell(&script)?;
-    if r.code != 0 {
-        return Err(last_line(&r.output).to_string());
+    let v: serde_json::Value = serde_json::from_str(last_line(&r.output))
+        .map_err(|_| "Couldn't reach GitHub.".to_string())?;
+    if let Some(code) = v.get("error").and_then(|c| c.as_i64()) {
+        return Err(match code {
+            404 => "No releases published yet.".to_string(),
+            403 | 429 => "GitHub rate limit reached. Try again later.".to_string(),
+            0 => "Couldn't reach GitHub. Check your connection.".to_string(),
+            c => format!("GitHub returned an error ({c})."),
+        });
     }
-    let v: serde_json::Value =
-        serde_json::from_str(last_line(&r.output)).map_err(|e| e.to_string())?;
     let tag = v["tag"].as_str().unwrap_or("").to_string();
     if tag.is_empty() {
-        return Err("No release found".into());
+        return Err("No releases published yet.".into());
     }
     Ok(Release {
         url: v["url"]

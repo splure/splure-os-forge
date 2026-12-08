@@ -25,11 +25,34 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/SplureOSForge.exe dist/SplureOSForge.exe
-          New-Item -ItemType Directory -Force playbook/Executables/SplureOSForge | Out-Null
-          Copy-Item dist/SplureOSForge.exe playbook/Executables/SplureOSForge/SplureOSForge.exe
-          Compress-Archive -Path playbook/* -DestinationPath dist/SplureOSForge-playbook.zip -Force
+
+          # Build the playbook folder from known files only, so a missing
+          # installer fails the build instead of shipping an incomplete zip.
+          $yml = 'playbook/Configuration/splure/install-forge.yml'
+          $ps1 = 'playbook/Executables/SplureOSForge/install-forge.ps1'
+          foreach ($f in $yml, $ps1) {
+            if (-not (Test-Path $f)) { throw "Missing playbook file: $f" }
+          }
+
+          $stage = 'dist/playbook'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force "$stage/Configuration/splure", "$stage/Executables/SplureOSForge" | Out-Null
+          Copy-Item $yml "$stage/Configuration/splure/"
+          Copy-Item $ps1 "$stage/Executables/SplureOSForge/"
+          Copy-Item dist/SplureOSForge.exe "$stage/Executables/SplureOSForge/"
+          Compress-Archive -Path "$stage/*" -DestinationPath dist/SplureOSForge-playbook.zip -Force
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path dist/SplureOSForge-playbook.zip))
+          $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' }
+          $zip.Dispose()
+          foreach ($e in 'Configuration/splure/install-forge.yml', 'Executables/SplureOSForge/install-forge.ps1', 'Executables/SplureOSForge/SplureOSForge.exe') {
+            if ($entries -notcontains $e) { throw "Zip is missing $e" }
+          }
+          $entries
 
       - uses: actions/upload-artifact@v4
         with:

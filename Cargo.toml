@@ -1,6 +1,6 @@
 [package]
 name = "splure-os-forge"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2021"
 description = "Splure OS Forge"
 repository = "https://github.com/splure/splure-os-forge"

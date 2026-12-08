@@ -16,8 +16,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - uses: Swatinem/rust-cache@v2
+
+      # build.rs validates data/*.json, so a bad catalog fails here first.
+      - name: Test
+        run: cargo test
+
+      # Fails on clippy errors. Existing style warnings are reported but don't fail
+      # the run; switch to `-- -D warnings` once they are cleaned up.
+      - name: Clippy
+        run: cargo clippy --all-targets
 
       - name: Build
         run: cargo build --release

@@ -2,6 +2,8 @@
 
 mod background;
 mod bundled;
+#[cfg(test)]
+mod catalog_check;
 mod data;
 mod engine;
 mod gpu;

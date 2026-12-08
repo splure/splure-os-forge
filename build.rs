@@ -1,6 +1,16 @@
+// The app's own catalog types and checker, so the build parses data/*.json
+// exactly the way the exe will.
+#[allow(dead_code)]
+#[path = "src/data.rs"]
+mod data;
+#[allow(dead_code)]
+#[path = "src/catalog_check.rs"]
+mod catalog_check;
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=assets/splure.ico");
+    validate_catalog();
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -11,6 +21,36 @@ fn main() {
         .set("CompanyName", "Splure")
         .set_manifest(MANIFEST);
     res.compile().expect("failed to embed Windows resources");
+}
+
+fn validate_catalog() {
+    for f in ["data", "src/data.rs", "src/catalog_check.rs"] {
+        println!("cargo:rerun-if-changed={f}");
+    }
+    let read = |name: &str| {
+        let path = format!("data/{name}");
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("can't read {path}: {e}"))
+    };
+    let (tweaks, apps, config, presets) = (
+        read("tweaks.json"),
+        read("apps.json"),
+        read("config.json"),
+        read("presets.json"),
+    );
+    let errs = catalog_check::check(&catalog_check::Files {
+        tweaks: &tweaks,
+        apps: &apps,
+        config: &config,
+        presets: &presets,
+    });
+    if !errs.is_empty() {
+        eprintln!("\nThe tweak catalog in data/ has {} problem(s):", errs.len());
+        for e in &errs {
+            eprintln!("  - {e}");
+        }
+        eprintln!();
+        std::process::exit(1);
+    }
 }
 
 const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
